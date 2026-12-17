@@ -1,0 +1,37 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lobster-common",
+    "crates/lobster-capture",
+    "crates/lobster-ctl",
+    "crates/lobster-download",
+    "crates/lobster-lock",
+    "crates/lobster-wallpaper",
+    "crates/lobster-phone",
+    "crates/lobster-rec",
+    "crates/lobster-secret",
+    "crates/pam-lobster-keyring",
+    "crates/lobsterd",
+    "crates/lobster-ui",
+    "crates/lobster-video",
+]
+
+[workspace.package]
+version = "0.3.2"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+libc = "0.2"
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging", "unstable"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
+
+[profile.release]
+# Cross-crate inlining (lobster-common into every binary) and one codegen unit: smaller, faster
+# binaries for a longer build. Debug info is stripped; symbol names stay for panic backtraces.
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

@@ -1,0 +1,26 @@
+[package]
+name = "lobster-wallpaper"
+version = "0.1.0"
+edition = "2021"
+description = "Scriptable live wallpapers for Lobster Drift: Lua packs, sandboxed, hot-reloaded, driftwm-aware"
+license = "MIT OR Apache-2.0"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "lobster-wallpaper"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+libc.workspace = true
+lobster-common = { path = "../lobster-common" }
+fontdue = "0.9"
+mlua = { version = "0.10", features = ["lua54", "vendored"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tiny-skia = "0.11"
+toml = "0.8"
+wayland-client.workspace = true
+wayland-protocols-wlr.workspace = true

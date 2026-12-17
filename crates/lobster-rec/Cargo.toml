@@ -1,0 +1,14 @@
+[package]
+name = "lobster-rec"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lobster-common = { path = "../lobster-common" }
+lobster-capture = { path = "../lobster-capture" }
+libc = { workspace = true }
+serde_json = { workspace = true }
+wayland-client = { workspace = true }
+pipewire = { version = "0.10", features = ["v0_3_34"] }
+ffmpeg-next = { version = "9.1", default-features = false, features = ["codec", "format", "software-scaling", "software-resampling"] }

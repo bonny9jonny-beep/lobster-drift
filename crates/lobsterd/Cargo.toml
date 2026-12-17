@@ -1,0 +1,16 @@
+[package]
+name = "lobsterd"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lobster-common = { path = "../lobster-common" }
+lobster-download = { path = "../lobster-download" }
+serde.workspace = true
+serde_json.workspace = true
+zbus = "5"
+libc.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+wayland-protocols-wlr.workspace = true

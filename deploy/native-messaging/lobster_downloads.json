@@ -1,0 +1,7 @@
+{
+  "name": "lobster_downloads",
+  "description": "Lobster Drift download manager (for the Lobster Drift Downloads extension)",
+  "path": "@BIN_DIR@/lobster-native-host",
+  "type": "stdio",
+  "allowed_extensions": ["downloads@lobster-shell"]
+}

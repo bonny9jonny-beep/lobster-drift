@@ -1,0 +1,10 @@
+[package]
+name = "lobster-ctl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+lobster-common = { path = "../lobster-common" }
+serde.workspace = true
+serde_json.workspace = true
