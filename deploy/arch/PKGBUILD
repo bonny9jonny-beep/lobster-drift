@@ -1,4 +1,4 @@
-# Maintainer: Hellcat5011 (https://github.com/Hellcat5011)
+# Maintainer: bonny9jonny-beep (https://github.com/bonny9jonny-beep)
 #
 # Lobster Drift as a pacman package: binaries in /usr/bin, the rest under /usr/share/lobster, the user
 # service, portal, icon, launcher entry, man page and lock screen PAM service system-wide.
@@ -12,7 +12,7 @@ pkgver=0.3.2
 pkgrel=1
 pkgdesc='Wayland desktop shell: bar, dock, launcher, notifications, widgets, lock screen and greeter'
 arch=('x86_64')
-url='https://github.com/Hellcat5011/lobster-drift'
+url='https://github.com/bonny9jonny-beep/lobster-drift'
 license=('GPL-3.0-or-later' 'OFL-1.1')
 depends=(
     'cairo' 'dbus' 'ffmpeg' 'fontconfig' 'gcc-libs' 'gdk-pixbuf2' 'glib2' 'glibc' 'gtk3'

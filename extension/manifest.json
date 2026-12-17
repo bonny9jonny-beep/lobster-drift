@@ -3,7 +3,7 @@
   "name": "Lobster Drift Downloads",
   "version": "0.1.8",
   "description": "Hands your downloads to the Lobster Drift desktop shell: faster downloads over several connections, pause and resume, even after a restart.",
-  "homepage_url": "https://github.com/Hellcat5011/lobster-drift",
+  "homepage_url": "https://github.com/bonny9jonny-beep/lobster-drift",
   "browser_specific_settings": {
     "gecko": {
       "id": "downloads@lobster-shell",
