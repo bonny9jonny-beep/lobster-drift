@@ -450,7 +450,7 @@ if [ ${#missing[@]} -gt 0 ]; then
     echo "These libraries are missing (or of another version than the release was built with):" >&2
     printf '  - %s\n' "${missing[@]}" >&2
     echo "Update your system (sudo pacman -Syu) and install the missing packages, or build from" >&2
-    echo "source: git clone https://github.com/Hellcat5011/lobster-drift && ./lobster/deploy/install.sh" >&2
+    echo "source: git clone https://github.com/bonny9jonny-beep/lobster-drift && ./lobster/deploy/install.sh" >&2
     exit 1
 fi
 else

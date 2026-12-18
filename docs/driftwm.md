@@ -24,7 +24,7 @@
 ## Установка
 
 ```sh
-git clone https://github.com/Hellcat5011/lobster-drift.git && cd lobster
+git clone https://github.com/bonny9jonny-beep/lobster-drift.git && cd lobster
 ./deploy/install.sh                      # собирает и ставит lobsterd, lobster-ctl, lobster-ui и т.д.
 systemctl --user enable --now lobsterd     # один раз; дальше lobsterd стартует с сессией
 ```

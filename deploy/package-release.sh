@@ -60,7 +60,7 @@ Lobster Drift $VERSION, prebuilt for Arch Linux ($ARCH).
 
 installs these binaries to ~/.local/bin without compiling. If it reports missing libraries,
 update the system (sudo pacman -Syu) or build from source:
-https://github.com/Hellcat5011/lobster-drift
+https://github.com/bonny9jonny-beep/lobster-drift
 
 Lobster Drift is free software under the GNU General Public License, version 3 or later (LICENSE).
 EOF

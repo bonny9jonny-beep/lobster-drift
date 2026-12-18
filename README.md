@@ -46,7 +46,7 @@ when idle.
 
 ```bash
 VER=0.3.2
-curl -LO https://github.com/Hellcat5011/lobster-drift/releases/download/v$VER/lobster-shell-$VER-1-x86_64.pkg.tar.zst
+curl -LO https://github.com/bonny9jonny-beep/lobster-drift/releases/download/v$VER/lobster-shell-$VER-1-x86_64.pkg.tar.zst
 sudo pacman -U lobster-shell-$VER-1-x86_64.pkg.tar.zst
 lobster-setup          # once, as your user
 ```
@@ -54,7 +54,7 @@ lobster-setup          # once, as your user
 **Any distribution (from source):**
 
 ```bash
-git clone https://github.com/Hellcat5011/lobster-drift.git && cd lobster
+git clone https://github.com/bonny9jonny-beep/lobster-drift.git && cd lobster
 ./deploy/install.sh
 systemctl --user enable --now lobsterd
 ```
