@@ -45,10 +45,8 @@ to-do
 *.sock
 
 # Local notes, agent configuration and development leftovers
-/CLAUDE.md
 /AGENTS.md
 /*_PLAN.md
-/.claude/
 /data/.gitkeep
 /crates/lobster-capture/examples/
 /backups/

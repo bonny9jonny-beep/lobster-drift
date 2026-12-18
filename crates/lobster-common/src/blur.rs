@@ -1,11 +1,9 @@
-//! Compositor blur strength (QML Config.applyNiriBlur): level 1..=5 picks a passes/offset
 //! preset. Niri reads it from `~/.config/niri/user/shell-blur.kdl` (include that file from the
 //! niri config); Hyprland gets it through `hyprctl keyword`. Mango has no runtime blur knob, so
 //! nothing happens there.
 
 use std::process::{Command, Stdio};
 
-/// (passes, offset) per level, as in QML `blurPresets`.
 const PRESETS: [(u32, f64); 5] = [(2, 2.0), (3, 3.0), (3, 4.5), (4, 5.0), (4, 7.0)];
 
 pub const DEFAULT_LEVEL: u8 = 2;

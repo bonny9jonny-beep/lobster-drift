@@ -1,4 +1,3 @@
-//! Notification center / control centre (port of QML NotificationCenter.qml and its Nc* pages).
 //!
 //!   ┌ Control Centre ─────────── 🔋 ⚙ ┐
 //!   │ [Network] [BT] [Notifications] [☕]│  tiles: the selected one expands, the others are icons
@@ -81,7 +80,6 @@ pub const TAB_TIMER: usize = 6;
 /// Sound page (pavucontrol's features, `audio.rs`); also opened from the footer's output panel.
 pub const TAB_AUDIO: usize = 7;
 const TILES: usize = 8;
-/// Tile order on screen (QML order, VPN after Bluetooth) and their config names.
 const TILE_ORDER: [(usize, &str); TILES] = [(TAB_NET, "network"), (TAB_BT, "bluetooth"), (TAB_VPN, "vpn"), (TAB_NOTIFS, "notifications"), (TILE_CAFFEINE, "caffeine"), (TILE_GAME, "game"), (TAB_TIMER, "timer"), (TAB_AUDIO, "audio")];
 const PAGES: [usize; 6] = [TAB_NOTIFS, TAB_NET, TAB_BT, TAB_VPN, TAB_TIMER, TAB_AUDIO];
 
@@ -127,7 +125,6 @@ pub fn card_rect(position: &str, sw: f64, sh: f64) -> Rect {
 }
 const ANIM_FAST_MS: f64 = 53.0;
 const TILE_MS: f64 = 220.0;
-/// QML NcNetwork: re-scan every 8 s while the network page is showing.
 const WIFI_POLL: Duration = Duration::from_secs(8);
 /// Local slider values win over snapshots this long after the last change.
 const SLIDER_HOLD: Duration = Duration::from_millis(1500);
@@ -156,7 +153,6 @@ fn wants_preview(n: &Notification) -> bool {
 /// (copy, close, app action rects, height of the rows). App actions are as wide as their
 /// labels need plus a share of the spare room, followed by copy and close (40 px each); if
 /// the labels do not fit next to those, the actions get a row of their own. Without app
-/// actions, copy and close share the row (QML).
 /// Entry buttons: (copy, snooze, close, the app's actions, height of the button rows).
 fn entry_actions(cr: *mut Cairo, tx: f64, top: f64, tw: f64, n: &Notification) -> (Rect, Rect, Rect, Vec<Rect>, f64) {
     const H: f64 = 28.0;
@@ -338,7 +334,6 @@ pub struct NcView {
     eth_open: bool,
     eth_t: Tween,
     expanded_ssid: Option<String>,
-    /// Network list frozen while a row is expanded (QML freezeList).
     frozen: Option<Vec<Net>>,
     pw: Query,
     show_unnamed: bool,
@@ -2696,7 +2691,6 @@ fn preview_line(cr: *mut Cairo, x: f64, y: f64, w: f64, title: &str, text: &str,
 }
 
 
-/// QML NotificationManager.timeLabel for a unix timestamp (seconds).
 fn time_label(stamp: u64) -> String {
     if stamp == 0 {
         return String::new();

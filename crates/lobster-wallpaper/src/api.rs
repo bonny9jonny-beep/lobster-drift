@@ -52,7 +52,7 @@ fn asset(root: &Path, t: &Table, key: &str) -> LuaResult<PathBuf> {
     resolve(root, &rel).map_err(|e| lerr(e.to_string()))
 }
 
-/// The arguments of `draw.eye`. Every field is optional; the defaults are upstream's "blood" eye.
+/// The arguments of `draw.eye`. Every field is optional; the defaults are the "blood" eye.
 fn eye_params(t: &Table) -> LuaResult<crate::eye::EyeParams> {
     use crate::eye::EyeParams;
     let mut p = EyeParams::default();

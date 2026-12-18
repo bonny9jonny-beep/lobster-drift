@@ -1,6 +1,4 @@
-//! Minimal SVG path data support for icons drawn with cairo, plus the QML `NcIcon` glyph set.
 //!
-//! Paths are in a 24x24 viewBox (Material / Feather icons, as in the QML shell) and are
 //! scaled to the requested size. Filled glyphs use the non-zero rule; stroked glyphs use a
 //! 2-unit stroke with round caps and joins.
 
@@ -339,7 +337,6 @@ pub fn draw_path(cr: *mut Cairo, d: &str, x: f64, y: f64, size: f64, color: Rgba
     }
 }
 
-/// QML NcIcon definitions: (stroked, path).
 fn icon_def(name: &str) -> (bool, &'static str) {
     match name {
         "bell" => (false, "M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"),
@@ -385,7 +382,6 @@ fn icon_def(name: &str) -> (bool, &'static str) {
     }
 }
 
-/// Draw a QML NcIcon glyph with its top-left at (x, y). `slashed` adds the diagonal strike.
 pub fn icon(cr: *mut Cairo, name: &str, x: f64, y: f64, size: f64, color: Rgba, slashed: bool) {
     let (stroked, d) = icon_def(name);
     draw_path(cr, d, x, y, size, color, stroked.then_some(2.0));

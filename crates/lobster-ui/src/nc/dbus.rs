@@ -521,7 +521,6 @@ impl Bus {
         let _ = self.device_call(mac, "CancelPairing");
     }
 
-    /// Pair, trust and connect (QML NcBluetoothRow.startPair). Blocking (up to ~30 s).
     pub fn pair(&self, mac: &str) -> Result<(), String> {
         let a = self.adapter_path();
         if let Some(a) = &a {
@@ -627,7 +626,6 @@ fn state_reason(d: &Props) -> u32 {
     }
 }
 
-/// NM device state reasons to the messages QML showed.
 fn reason_text(reason: u32) -> String {
     match reason {
         7..=10 => "Wrong password or authentication failed".into(),

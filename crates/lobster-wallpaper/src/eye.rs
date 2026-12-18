@@ -1,10 +1,9 @@
-//! The procedural gothic eye, ported from excepterr/asciieye (MIT licence, Copyright (c) 2026
-//! excepterr): sphere raycast shading, ten iris patterns, eyelids with an arched shadow, glints,
-//! ink-density quantisation into ASCII glyphs, and an ink-glitch pass.
+//! The procedural gothic eye: sphere raycast shading, ten iris patterns, eyelids with an arched
+//! shadow, glints, ink-density quantisation into ASCII glyphs, and an ink-glitch pass.
+//! MIT licence, Copyright (c) 2026 excepterr (see LICENSE.asciieye).
 //!
-//! What is not ported: the kanji/glyph "seal" (it needs the upstream font pipeline) and the
-//! interactive panel. Gaze physics and blinking live in the pack's Lua script, as in upstream's
-//! `step_physics`. Everything here is a pure function of [`EyeParams`], so it can be tested and
+//! The kanji/glyph seal and the interactive panel are not included. Gaze physics and blinking
+//! live in the pack's Lua script (`step_physics`). Everything here is a pure function of [`EyeParams`], so it can be tested and
 //! cached.
 
 use std::cell::RefCell;
@@ -13,7 +12,7 @@ use std::sync::OnceLock;
 
 use crate::draw::Rgba;
 
-/// Iris pattern names, in the order of `pattern` (0-based), as upstream lists them.
+/// Iris pattern names, in the order of `pattern` (0-based).
 pub const PATTERN_NAMES: [&str; 10] = [
     "rays", "rings", "squiggles", "craters", "spiral", "cells", "cracks", "waves", "stipple", "vortex",
 ];
@@ -43,7 +42,7 @@ pub struct EyeParams {
     pub pat_tex: f32,
     pub pat_rim: f32,
     pub pat_col: Rgba,
-    // Colour theme (upstream: blood, emerald, ice, ash, violet, rose).
+    // Colour theme (blood, emerald, ice, ash, violet, rose).
     pub iris: Rgba,
     pub iris_mix: f32,
     pub sclera: Rgba,
@@ -65,7 +64,7 @@ pub struct EyeParams {
 }
 
 impl Default for EyeParams {
-    /// Upstream defaults: the "blood" theme, pupil at rest, open eye.
+    /// Defaults: the "blood" theme, pupil at rest, open eye.
     fn default() -> Self {
         EyeParams {
             cols: 120,
@@ -105,7 +104,7 @@ impl Default for EyeParams {
     }
 }
 
-/// The upstream colour themes (their `apply_theme`): iris, sclera veins, glow, background.
+/// The colour themes (`apply_theme`): iris, sclera veins, glow, background.
 /// Index 0 is blood, the default.
 pub fn theme(index: usize) -> (Rgba, Rgba, Rgba, Rgba) {
     let c = |r: f32, g: f32, b: f32| Rgba { r, g, b, a: 1.0 };
@@ -137,7 +136,7 @@ fn sign(x: f32) -> f32 {
     if x > 0.0 { 1.0 } else if x < 0.0 { -1.0 } else { 0.0 }
 }
 
-/// splitmix64, the same generator upstream uses for its grain and glitch.
+/// splitmix64, the generator for grain and glitch.
 struct Rng(u64);
 
 impl Rng {
@@ -156,7 +155,7 @@ impl Rng {
     }
 }
 
-/// The iris texture (upstream's procedural `Texture`), computed once.
+/// The iris texture (a procedural `Texture`), computed once.
 struct Texture {
     size: usize,
     rgb: Vec<[f32; 3]>,
@@ -589,14 +588,14 @@ mod tests {
 
     #[test]
     fn default_eye_shows_iris_and_sclera_but_not_the_pupil() {
-        // Upstream renders the pupil as near-black, below the ink threshold, so it stays blank.
+        // The pupil is rendered near-black, below the ink threshold, so it stays blank.
         let pic = render(&EyeParams::default());
         let (cx, cy) = (pic.cols / 2, pic.rows / 2);
         assert_eq!(pic.chars[cy * pic.cols + cx], b' ', "the pupil is empty");
         // A ring of iris around the centre is drawn.
         let ring = (0..pic.cols).any(|c| pic.chars[cy * pic.cols + c] != b' ');
         assert!(ring, "the eye has visible cells on its middle row");
-        // The skin around the eye fills the frame (as upstream); the vignette keeps the corners dark.
+        // The skin around the eye fills the frame; the vignette keeps the corners dark.
         let corner = pic.colors[0];
         let centre = pic.colors[(pic.rows / 2) * pic.cols + pic.cols / 2 + 10];
         assert!(corner.iter().map(|&v| v as u32).sum::<u32>() < centre.iter().map(|&v| v as u32).sum::<u32>() + 200);

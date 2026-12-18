@@ -7,9 +7,7 @@
 // its own values, so changing a setting changes all cards uniformly.
 //
 // Values come from ~/.config/lobster/config.json (Config) and the matugen
-// palette (Theme). They mirror the QML shell: cards are inversePrimary at
 // `background_opacity`, text is onPrimaryContainer, timings follow
-// Theme.animMed / OverlayWindow.qml.
 // ─────────────────────────────────────────────────────────────────────────
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -23,7 +21,6 @@ pub type Rgba = (f64, f64, f64, f64);
 
 // ── Resolution scale ───────────────────────────────────────────────────────
 
-/// Every size in the UI code is in "design pixels" for a 1440 px tall screen (the QML layout);
 /// drawing multiplies them by the interface scale so cards keep their share of the screen.
 pub const DESIGN_HEIGHT: f64 = 1440.0;
 
@@ -47,7 +44,6 @@ pub fn scale_for(configured: f32, screen_h: f64) -> f64 {
     s.clamp(0.5, 3.0)
 }
 
-/// QML Theme.animMed (ms): base duration for fades and scale transitions.
 pub const ANIM_MED_MS: f64 = 98.0;
 /// Starting scale of the "scale" enter animation.
 pub const ENTER_SCALE: f64 = 0.94;
@@ -82,7 +78,6 @@ pub struct Style {
     /// Font family list substituted for the default "Inter, Sans".
     pub font_family: String,
     pub animations: bool,
-    /// Multiplier for every animation duration (1.0 = QML timings).
     pub animation_speed: f64,
     pub blur: bool,
     /// Drop shadow under modal cards (shadow.rs).
@@ -214,7 +209,7 @@ impl Pose {
 }
 
 /// A damped harmonic spring with unit mass, evaluated in closed form so a transition is a pure
-/// function of wall-clock time (no per-frame integration, see CLAUDE.md).
+/// function of wall-clock time (no per-frame integration).
 #[derive(Clone, Copy, Debug)]
 pub struct Spring {
     omega: f64,

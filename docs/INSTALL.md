@@ -62,13 +62,13 @@ pacman brings in the libraries and keeps track of the files.
 
 ## Arch Linux: pacman package
 
-Each [release](https://github.com/bonny9jonny-beep/lobster-drift/releases) has `lobster-shell-<version>-1-x86_64.pkg.tar.zst`,
+Each [release](https://github.com/Hellcat5011/lobster-drift/releases) has `lobster-shell-<version>-1-x86_64.pkg.tar.zst`,
 built on an up-to-date Arch Linux by `.github/workflows/release.yml` from `deploy/arch/PKGBUILD`.
 
 ```bash
 VER=0.3.2   # the release you want
-curl -LO https://github.com/bonny9jonny-beep/lobster-drift/releases/download/v$VER/lobster-shell-$VER-1-x86_64.pkg.tar.zst
-curl -LO https://github.com/bonny9jonny-beep/lobster-drift/releases/download/v$VER/lobster-shell-$VER-1-x86_64.pkg.tar.zst.sha256
+curl -LO https://github.com/Hellcat5011/lobster-drift/releases/download/v$VER/lobster-shell-$VER-1-x86_64.pkg.tar.zst
+curl -LO https://github.com/Hellcat5011/lobster-drift/releases/download/v$VER/lobster-shell-$VER-1-x86_64.pkg.tar.zst.sha256
 sha256sum -c lobster-shell-$VER-1-x86_64.pkg.tar.zst.sha256
 sudo pacman -U lobster-shell-$VER-1-x86_64.pkg.tar.zst
 lobster-setup          # once, as your user (not root)
@@ -97,8 +97,8 @@ The same binaries for an install in your home folder (`~/.local`), like a source
 
 ```bash
 VER=0.3.2   # the release you want
-curl -LO https://github.com/bonny9jonny-beep/lobster-drift/releases/download/v$VER/lobster-$VER-x86_64.tar.gz
-curl -LO https://github.com/bonny9jonny-beep/lobster-drift/releases/download/v$VER/lobster-$VER-x86_64.tar.gz.sha256
+curl -LO https://github.com/Hellcat5011/lobster-drift/releases/download/v$VER/lobster-$VER-x86_64.tar.gz
+curl -LO https://github.com/Hellcat5011/lobster-drift/releases/download/v$VER/lobster-$VER-x86_64.tar.gz.sha256
 sha256sum -c lobster-$VER-x86_64.tar.gz.sha256
 tar xzf lobster-$VER-x86_64.tar.gz
 cd lobster-$VER-x86_64
@@ -115,7 +115,7 @@ a library they were built against is missing or of another version, it says whic
 ## Any distribution: build from source
 
 ```bash
-git clone https://github.com/bonny9jonny-beep/lobster-drift.git
+git clone https://github.com/Hellcat5011/lobster-drift.git
 cd lobster
 ./deploy/install.sh
 systemctl --user enable --now lobsterd
@@ -277,5 +277,5 @@ not switched. Other display managers and console logins do not unlock it; the ke
 password the first time an app needs it.
 
 Test the greeter from a TTY (`sudo systemctl restart greetd`) before rebooting. The greeter reads the wallpaper,
-palette and settings that Lobster Drift copies into `/var/lib/greetd/quickshell-greeter` (a directory your user must be able
+palette and settings that Lobster Drift copies into `/var/lib/greetd/lobster` (a directory your user must be able
 to write to, e.g. through a shared group).

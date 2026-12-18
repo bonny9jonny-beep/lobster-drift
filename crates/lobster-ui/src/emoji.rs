@@ -1,4 +1,3 @@
-//! Emoji picker (port of QML EmojiPicker.qml + scripts/paste-emoji.sh).
 //!
 //!   ┌──┬────────────────────────────────┐
 //!   │🕒│ [🔍 Search emojis...        ✕] │
@@ -35,7 +34,6 @@ const MAX_RECENTS: usize = 48;
 const TAB: u32 = 15;
 const EMOJI_FONT: &str = "Noto Color Emoji";
 
-/// (category id, rail label, icon): QML picker.categories.
 const CATEGORIES: [(&str, &str, &str); 11] = [
     ("recent", "Recent", "🕒"),
     ("all", "All", "🌐"),
@@ -474,7 +472,6 @@ impl CardView for EmojiView {
         let clear_before = self.clear_btn.contains(self.pointer.0, self.pointer.1);
         self.pointer = (x, y);
         let mut redraw = tab_before != self.tab_at(x, y) || clear_before != self.clear_btn.contains(x, y);
-        // Hover selects after moving at least 3 px (QML), so scrolling under a still pointer
         // does not change the selection.
         let (lx, ly) = self.last_hover_pos;
         if (x - lx).abs() >= 3.0 || (y - ly).abs() >= 3.0 {
@@ -558,7 +555,6 @@ impl CardView for EmojiView {
         Effect::Redraw
     }
 
-    /// Alt+1..9 jumps to the first nine category tabs (QML).
     fn alt_key(&mut self, typed: char) -> Option<Effect> {
         let n = typed.to_digit(10).filter(|n| (1..=9).contains(n))?;
         self.switch_tab(n as usize - 1);

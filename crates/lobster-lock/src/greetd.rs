@@ -85,7 +85,6 @@ impl Default for GreeterConfig {
 pub fn get_state_dir() -> PathBuf {
     let candidates = [
         "/var/lib/greetd/lobster",
-        "/var/lib/greetd/quickshell-greeter",
     ];
     for dir in &candidates {
         let p = Path::new(dir);
@@ -304,7 +303,6 @@ fn parse_session(id: &str, text: &str) -> Option<Session> {
     (!cmd.is_empty()).then(|| Session { id: id.to_string(), name, cmd })
 }
 
-/// Split an `Exec=` value into arguments like a POSIX shell (QML used `shlex.split`): single
 /// quotes are literal, double quotes allow `\` escapes, a backslash outside quotes escapes the
 /// next character.
 fn split_exec(s: &str) -> Vec<String> {
@@ -377,7 +375,6 @@ pub fn initial_session(sessions: &[Session], last: Option<&[String]>, default: &
         .unwrap_or(0)
 }
 
-/// Login users (QML enum-helper.py): uid 1000..=60000 with a real login shell (listed in /etc/shells
 /// when that file exists). Reads `getent passwd` so NSS users are included, else /etc/passwd.
 pub fn users() -> Vec<String> {
     let passwd = std::process::Command::new("getent")

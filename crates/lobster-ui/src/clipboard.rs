@@ -1,9 +1,7 @@
-//! Clipboard history (port of QML ClipboardManager.qml): a search field and the history list
 //! (text up to 10 lines, images as previews). Enter or a click copies the item and closes;
 //! Ctrl+Backspace or the bin button clears the history (pinned entries stay). The selected
 //! entry has buttons: pin (Ctrl+P; pinned entries are listed first and never expire), copy the
 //! text in an image (Ctrl+T, tesseract) and delete (Shift+Delete). The list refreshes every
-//! second while open, as in QML.
 
 use std::time::{Duration, Instant};
 
@@ -143,7 +141,6 @@ impl ClipboardView {
         std::thread::spawn(move || {
             if item.is_image {
                 let Some(path) = item.image_path.as_deref().map(|p| p.trim_start_matches("file://").to_string()) else { return };
-                // Only images from Lobster Drift's own cache (as QML).
                 if !std::path::Path::new(&path).starts_with(lobster_common::clipboard::get_image_cache_dir()) {
                     eprintln!("[lobster-ui] clipboard: refusing image outside the cache: {path}");
                     return;
@@ -421,7 +418,6 @@ impl CardView for ClipboardView {
         Effect::Redraw
     }
 
-    /// Live refresh while open (QML liveUpdateTimer): reload when the newest item changed.
     fn poll(&mut self) -> bool {
         if self.last_refresh.elapsed() < REFRESH {
             return false;

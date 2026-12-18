@@ -1,4 +1,4 @@
-//! Control-centre controls, ported from the QML Nc* components (NcButton, NcSwitch, NcTile,
+//! Control-centre controls, (NcButton, NcSwitch, NcTile,
 //! NcRefreshButton, NcBatteryIndicator, the footer's FlatSlider). Each draws at a rectangle and
 //! the caller records the rectangle as a hit region.
 
@@ -48,7 +48,6 @@ pub fn text_v(cr: *mut Cairo, x: f64, y: f64, h: f64, text: &str, font: &str, co
     max_w.map(|m| w.min(m)).unwrap_or(w)
 }
 
-/// A wall-clock animated value (QML Behavior): a critically damped spring whose settling time
 /// matches the nominal duration, so it keeps its speed when retargeted mid-flight.
 #[derive(Clone, Copy, Debug)]
 pub struct Tween {

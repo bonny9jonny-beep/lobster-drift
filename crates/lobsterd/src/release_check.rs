@@ -14,7 +14,7 @@ use std::time::{Duration, Instant};
 use lobster_common::Config;
 
 /// owner/name on GitHub.
-const REPO: &str = "bonny9jonny-beep/lobster-drift";
+const REPO: &str = "Hellcat5011/lobster-drift";
 /// Between checks.
 const EVERY: Duration = Duration::from_secs(6 * 3600);
 /// After a check that failed (offline, rate limited).
@@ -168,11 +168,11 @@ mod tests {
 
     #[test]
     fn release_page() {
-        let j = br#"{"tag_name":"v0.2.6","html_url":"https://github.com/bonny9jonny-beep/lobster-drift/releases/tag/v0.2.6"}"#;
-        assert_eq!(parse_release(j), Some(("v0.2.6".into(), "https://github.com/bonny9jonny-beep/lobster-drift/releases/tag/v0.2.6".into())));
+        let j = br#"{"tag_name":"v0.2.6","html_url":"https://github.com/Hellcat5011/lobster-drift/releases/tag/v0.2.6"}"#;
+        assert_eq!(parse_release(j), Some(("v0.2.6".into(), "https://github.com/Hellcat5011/lobster-drift/releases/tag/v0.2.6".into())));
         // A page elsewhere is never opened.
         let j = br#"{"tag_name":"v0.2.6","html_url":"https://example.com/x"}"#;
-        assert_eq!(parse_release(j).unwrap().1, "https://github.com/bonny9jonny-beep/lobster-drift/releases/tag/v0.2.6");
+        assert_eq!(parse_release(j).unwrap().1, "https://github.com/Hellcat5011/lobster-drift/releases/tag/v0.2.6");
         assert_eq!(parse_release(b"{}"), None);
     }
 

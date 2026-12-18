@@ -82,9 +82,7 @@ pub struct StatusHandle {
 
 /// Fallback refresh; NetworkManager / BlueZ signals trigger refreshes as things change.
 const INTERVAL: Duration = Duration::from_secs(5);
-/// QML NcNetwork scanTimer: the list is re-read this long after a rescan starts.
 const WIFI_SCAN_MS: u64 = 3000;
-/// QML NcBluetoothPage scanTimer.
 const BT_SCAN_SECS: u64 = 15;
 
 /// Progress of background operations, shared with helper threads.

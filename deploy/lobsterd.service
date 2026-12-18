@@ -1,6 +1,6 @@
 [Unit]
 Description=Lobster Drift Desktop Shell Daemon
-Documentation=https://github.com/bonny9jonny-beep/lobster-drift
+Documentation=https://github.com/Hellcat5011/lobster-drift
 PartOf=graphical-session.target
 After=graphical-session.target
 # XDG autostart entries (~/.config/autostart): systemd's generator makes app-*@autostart.service

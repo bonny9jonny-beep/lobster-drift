@@ -1,10 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────
-// desktop/layout.rs — widget geometry (port of services/DesktopLayout.qml)
 //
 // Stored values: fractions of the screen in (0, 1] (what edit mode saves, so a
 // layout survives resolution changes), or legacy absolute pixels / negative
 // offsets from the right/bottom edge (defaults and older configs). Geometry
-// is clamped on screen and to per-widget minimum sizes exactly like QML.
 // The tray's length is derived from its icon count (computeTrayRect).
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -216,7 +214,6 @@ pub fn tray_rect(p: &WidgetPosition, count: usize, sw: f64, sh: f64) -> (Rect, b
     (rect, vertical, t)
 }
 
-/// Store a rectangle as screen fractions (resolution independent), as QML did.
 pub fn store_rect(p: &mut WidgetPosition, r: &Rect, sw: f64, sh: f64) {
     // Keep fractions strictly positive so they are never mistaken for "0 px" / legacy pixels.
     p.x = (r.x / sw).max(1e-6);

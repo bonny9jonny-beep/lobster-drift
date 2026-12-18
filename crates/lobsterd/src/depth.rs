@@ -1,4 +1,3 @@
-//! Depth effect worker (port of QML DepthService): keeps a foreground mask for the current
 //! wallpaper and publishes its path in `~/.cache/lobster/depth-mask.txt`, which the desktop
 //! widgets watch. Masks come from `scripts/wallpaper-depth.py` (cached by the script).
 //!

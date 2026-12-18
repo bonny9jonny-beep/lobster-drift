@@ -194,7 +194,6 @@ pub struct Config {
     /// Enter/exit and in-card animations. Off = instant.
     #[serde(default = "default_true")]
     pub animations_enabled: bool,
-    /// Multiplier on every animation duration (1.0 = QML timings, 2.0 = twice as fast).
     #[serde(default = "default_animation_speed")]
     pub animation_speed: f32,
     /// Dim the screen behind modal cards.
@@ -206,7 +205,6 @@ pub struct Config {
     #[serde(default)]
     pub global_font: String,
 
-    // ── Settings that existed in the QML shell ─────────────────────────
     #[serde(default = "default_depth_device")]
     pub depth_device: String,
     #[serde(default = "default_true")]
@@ -761,7 +759,6 @@ pub fn default_phone_widget() -> WidgetPosition {
     WidgetPosition { x: 30.0, y: -190.0, w: 360.0, h: 140.0, visible: false, transparent_bg: false, send_to_background: false, blur: true, vertical: false, hide_date: false, font_family: String::new(), style: String::new(), shortcuts: ShortcutsConfig::default() }
 }
 
-// Defaults mirror the QML DesktopLayout.getDefaultGeometry (negative = from the right/bottom
 // edge; values in (0, 1] are fractions of the screen, which is what edit mode saves).
 pub fn default_clock_widget() -> WidgetPosition {
     WidgetPosition { x: -390.0, y: -560.0, w: 360.0, h: 180.0, visible: true, transparent_bg: false, send_to_background: false, blur: true, vertical: false, hide_date: false, font_family: String::new(), style: String::new(), shortcuts: ShortcutsConfig::default() }
@@ -1416,7 +1413,6 @@ impl Config {
     pub fn sync_greeter_snapshot(&self) {
         let state_dirs = [
             "/var/lib/greetd/lobster",
-            "/var/lib/greetd/quickshell-greeter",
         ];
         let snapshot = self.greeter_snapshot();
         for dir_str in &state_dirs {
@@ -1563,7 +1559,6 @@ mod tests {
         assert!(layout.calendar.visible);
         assert!(layout.mpris.visible);
         assert!(layout.tray.visible);
-        // Optional widgets start removed, as in QML DesktopLayout.getDefaultGeometry.
         assert!(!layout.analogclock.visible);
         assert!(!layout.shortcuts.visible);
     }

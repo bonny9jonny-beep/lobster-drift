@@ -235,24 +235,8 @@ impl ClipboardStore {
         }
     }
 
-    /// Move the QML shell's history (~/.cache/quickshell-clipboard) to the Lobster Drift path once.
-    fn migrate_legacy(path: &std::path::Path) {
-        let Ok(home) = std::env::var("HOME") else { return };
-        let legacy = PathBuf::from(home).join(".cache/quickshell-clipboard/history.json");
-        if path.exists() || !legacy.exists() {
-            return;
-        }
-        if let Some(dir) = path.parent() {
-            let _ = private_dir(dir);
-        }
-        if fs::rename(&legacy, path).is_ok() {
-            let _ = set_mode(path, 0o600);
-        }
-    }
-
     pub fn load() -> Self {
         let path = Self::default_path();
-        Self::migrate_legacy(&path);
         let mut items = Vec::new();
 
         if path.exists() {

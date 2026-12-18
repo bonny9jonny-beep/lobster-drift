@@ -1,5 +1,4 @@
-//! Control-centre data: the state the notification-center pages show (ported from QML
-//! NcNetwork.qml, SystemMonitor.qml and the Quickshell Bluetooth service). `nc/dbus.rs` fills it
+//! Control-centre data: the state the notification-center pages show. `nc/dbus.rs` fills it
 //! from NetworkManager and BlueZ on the status worker thread.
 
 // ── Network ────────────────────────────────────────────────────────────────
@@ -107,7 +106,6 @@ impl NetState {
         d.ip4.first().map(|a| a.split('/').next().unwrap_or("").to_string()).unwrap_or_default()
     }
 
-    /// Tile title (QML statusText).
     pub fn status_text(&self) -> String {
         if self.ethernet_connected {
             "Ethernet".into()
@@ -122,7 +120,6 @@ impl NetState {
         }
     }
 
-    /// Tile subtitle (QML statusDetail).
     pub fn status_detail(&self) -> String {
         let mut parts = Vec::new();
         let ip = self.first_ip();
@@ -186,7 +183,6 @@ fn speed_text(n: u32) -> String {
     }
 }
 
-/// QML NcNetwork.sections: General / IPv4 / IPv6 groups, skipping empty values.
 fn sections(d: &DevDetails, general: Vec<(&str, String)>) -> Vec<DetailRow> {
     let mut rows = Vec::new();
     let mut group = |title: &str, pairs: Vec<(&str, String)>| {
@@ -253,7 +249,6 @@ impl BtDevice {
         !(n.len() == 17 && n.split(':').count() == 6 && n.split(':').all(|p| p.len() == 2 && p.chars().all(|c| c.is_ascii_hexdigit())))
     }
 
-    /// NcIcon name for this device (QML NcBluetoothRow.iconFor).
     pub fn glyph(&self) -> &'static str {
         let i = self.icon.to_lowercase();
         if i.contains("headset") || i.contains("headphone") {
@@ -300,7 +295,6 @@ impl BtState {
 
 // ── Audio / battery ────────────────────────────────────────────────────────
 
-/// Sink glyph (QML NcFooter iconKind).
 pub fn sink_glyph(name: &str, description: &str) -> &'static str {
     let (n, d) = (name.to_lowercase(), description.to_lowercase());
     if n.contains("bluez") || ["blue", "headset", "buds", "airpods"].iter().any(|k| d.contains(k)) {

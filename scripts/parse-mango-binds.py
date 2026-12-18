@@ -237,7 +237,7 @@ def human_cmd(cmd):
     if lobster:
         return lobster
     c = cmd.strip()
-    # Check for QuickShell IPC calls
+    # Check for IPC calls
     m = re.search(r"\b(?:qs|quickshell)\b.*?\bipc\s+call\s+(\w+)\s+(\w+)", c)
     if m:
         key = m.group(1).lower() + " " + m.group(2).lower()

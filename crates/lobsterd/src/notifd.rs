@@ -215,7 +215,6 @@ fn normalise(
     }
 }
 
-/// QML NotificationManager rule: the sender's timeout (seconds tolerated when <= 100) clamped
 /// to 3-20 s, otherwise 5 s; critical notifications stay until dismissed.
 pub fn popup_timeout(expire_timeout: i32, urgency: u8) -> u32 {
     if urgency >= 2 {

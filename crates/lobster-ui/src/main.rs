@@ -1280,7 +1280,6 @@ impl UiState {
                 }
             }
             UiMode::Wallpaper => {
-                // Full-width strip (QML panelWidth = screen width), vertically centred.
                 let h = wallpaper::PANEL_H.min(sh);
                 (0, ((sh - h) / 2.0).round() as i32, sw as i32, h as i32)
             }

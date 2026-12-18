@@ -1,4 +1,3 @@
-//! Spotlight search (port of QML SpotlightSearch.qml + SearchProviderApps/Files).
 //!
 //! A 680 px card 140 px from the top. Empty it is just the 60 px search bar; with a query it
 //! grows (Theme.animFast) to fit the results: up to 5 apps, then folders and files from

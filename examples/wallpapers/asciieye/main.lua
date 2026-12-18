@@ -1,14 +1,14 @@
--- asciieye: the gothic eye from excepterr/asciieye (MIT), ported to a Lobster Drift wallpaper.
+-- asciieye: the procedural gothic eye (MIT licence, see LICENSE.asciieye).
 --
 -- The shading (sphere raycast, iris patterns, eyelids, glints, ASCII mapping) is native code:
--- `draw.eye` (see lobster-wallpaper's eye.rs). This script does what upstream does in
+-- `draw.eye` (see lobster-wallpaper's eye.rs). This script handles the physics in
 -- `step_physics`: the gaze follows the pointer with spring-damped inertia and micro-saccades, the
 -- pupil reacts to proximity, the lids blink, and fast pointer movement makes the ink glitch.
 --
 -- Coordinates: driftwm reports the pointer in screen pixels with Y pointing DOWN (`driftwm msg cursor`),
 -- and eye.rs uses the same convention: a positive pitch looks down the screen. So the pointer is mapped
 -- to -1..1 with x to the right and y down, and pitch is positive when the pointer is below the eye.
--- Wallpapers receive no clicks, so upstream's click effects are not used.
+-- Wallpapers receive no clicks, so click effects are not used.
 
 local THEMES = {
   blood   = { iris = "#ff1e29", vein = "#ff1f1a", env = "#ff2630", pat = "#fff2f5" },
@@ -17,11 +17,11 @@ local THEMES = {
   ash     = { iris = "#d9d9e0", vein = "#cccce0", env = "#d9d9e0", pat = "#ffffff" },
 }
 
--- Upstream defaults (config.rs).
+-- Defaults.
 local STIFFNESS, DAMPING, SACCADE = 78.0, 14.5, 1.0
 local LID_BASE, PUPIL = 0.72, 1.0
 local BLINK_EVERY, BLINK_TIME = 4.0, 0.18
-local CELL_ASPECT = 0.6   -- glyph width / height, as upstream's cell_w / cell_h
+local CELL_ASPECT = 0.6   -- glyph width / height (cell_w / cell_h)
 
 local function clamp(v, lo, hi)
   if v < lo then return lo elseif v > hi then return hi end
@@ -102,7 +102,7 @@ function on_frame(ctx)
     if t < s.burst_until then glitch = math.max(glitch, 0.7) end
   end
 
-  -- The grid: `rows` rows, columns set so that a glyph keeps upstream's aspect.
+  -- The grid: `rows` rows, columns set so that a glyph keeps the cell aspect.
   local rows = math.floor(set.rows or 56)
   local cols = math.floor(ctx.width * rows / (CELL_ASPECT * ctx.height))
 

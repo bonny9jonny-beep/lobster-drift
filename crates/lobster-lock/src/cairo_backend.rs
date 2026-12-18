@@ -218,7 +218,6 @@ pub fn cached_image(path: &str, w: i32, h: i32, preserve_aspect: bool) -> Option
     if surface.is_null() { None } else { Some(surface) }
 }
 
-/// Decode `path` scaled to *cover* (w, h) keeping its aspect ratio (QML PreserveAspectCrop);
 /// the result is at least as large as the box and is meant to be drawn centred and clipped.
 pub fn cached_image_cover(path: &str, w: i32, h: i32) -> Option<*mut CairoSurface> {
     let c = CString::new(path).ok()?;

@@ -1,4 +1,3 @@
-//! Volume / brightness OSD (port of QML Osd.qml).
 //!
 //! A 320x64 card at the bottom centre of the screen. It slides up from below the screen edge on
 //! a spring (slight overshoot), stays 2 s after the last update and slides back down on a
@@ -17,7 +16,6 @@ use crate::ui::{SpringValue, Style};
 
 pub const CARD_W: u32 = 320;
 pub const CARD_H: u32 = 64;
-/// QML: 224 px window anchored to the bottom, card at y 60 when shown, 260 when hidden.
 const SHOWN_MARGIN: f64 = 100.0;
 const HIDDEN_MARGIN: f64 = -100.0;
 /// Slide springs (response s, damping ratio) and the level bar's.
@@ -151,7 +149,6 @@ fn clamp_value(kind: &str, pct: f32) -> i32 {
     if kind.contains("bright") { v } else { v.min(100) }
 }
 
-/// The Feather-style icons from Osd.qml (24x24 viewBox, stroke 2, round caps and joins).
 fn draw_icon(cr: *mut Cairo, x: f64, y: f64, kind: &str, value: i32, color: crate::ui::Rgba) {
     use std::f64::consts::PI;
     unsafe {

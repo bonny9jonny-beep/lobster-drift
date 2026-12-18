@@ -1,7 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────
 // anim.rs — Lobster Drift animation physics engine
 //
-// Implements Quickshell-compatible animation curves:
 // - OutBack with configurable overshoot (default 2.0)
 // - OutCubic (fast enter, gentle deceleration)
 // - InCubic (smooth acceleration for dismissals)

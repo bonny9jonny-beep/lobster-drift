@@ -66,7 +66,6 @@ fn boundary(c: char) -> bool {
     c == ' ' || c == '-' || c == '_'
 }
 
-/// QML Fuzzy.scoreTiered: exact > whole word > prefix > word-start substring > substring >
 /// subsequence (tokens of at least `min_subseq` chars). None when nothing matches.
 fn score_tiered(token: &str, text: &str, min_subseq: usize) -> Option<f64> {
     if text.is_empty() || token.is_empty() {
@@ -117,7 +116,6 @@ fn score_tiered(token: &str, text: &str, min_subseq: usize) -> Option<f64> {
     None
 }
 
-/// QML Fuzzy.scoreEmoji: the glyph itself scores 1000; otherwise every query word must match
 /// the name, an alias (x0.9), a keyword (x0.7) or the category (x0.4); scores add up.
 pub fn score_emoji(query: &str, item: &EmojiItem) -> Option<f64> {
     let q = query.trim();

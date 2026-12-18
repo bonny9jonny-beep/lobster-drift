@@ -1,5 +1,4 @@
-//! wlr-gamma-control: applies a colour temperature to every output (port of the QML shell's
-//! gamma-ctl helper, now a thread inside lobsterd). `set(Some(k))` applies k kelvin;
+//! wlr-gamma-control: applies a colour temperature to every output (now a thread inside lobsterd). `set(Some(k))` applies k kelvin;
 //! `set(None)` releases gamma control so the compositor restores the original ramps.
 
 use std::collections::HashMap;

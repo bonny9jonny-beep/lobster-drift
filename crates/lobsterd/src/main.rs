@@ -568,7 +568,6 @@ impl notifd::Handler for NotifHandler {
             }
             (popup_for(&n), quiet)
         };
-        // Silent mode keeps critical notifications (QML silentAllowsCritical).
         if !silent || n.urgency >= 2 {
             let lead = if wants_sound { play_notification_sound() } else { std::time::Duration::ZERO };
             let stored = (!i.transient).then(|| (self.state.clone(), n.id));
@@ -739,7 +738,6 @@ fn idle_settings(cfg: &Config) -> idle::IdleSettings {
 /// Blur level last sent to the compositor (0 = none yet).
 static BLUR_LEVEL: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 
-/// Niri / Hyprland blur strength from `blur_strength` (QML applyNiriBlur), only when it changed.
 fn apply_blur(cfg: &Config) {
     let level = lobster_common::blur::level(cfg.blur_strength);
     if lobster_common::blur::compositor().is_none() || BLUR_LEVEL.swap(level, Ordering::SeqCst) == level {

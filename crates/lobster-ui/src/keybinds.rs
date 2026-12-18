@@ -1,4 +1,3 @@
-//! Keybinding viewer (port of QML KeybindViewer.qml): the compositor's bindings in two columns
 //! grouped by section, split at a section boundary near the middle. The parser script runs on
 //! a worker thread; the card shows "Loading keybindings…" until it returns.
 
@@ -18,7 +17,6 @@ const ROW_H: f64 = 38.0;
 const SPACING: f64 = 4.0;
 const HEADER_H: f64 = 20.0;
 
-/// Card size for a screen (QML: min(82 % width, 1400) x 78 % height).
 pub fn card_size(sw: f64, sh: f64) -> (f64, f64) {
     ((sw * 0.82).min(1400.0).round(), (sh * 0.78).round())
 }
@@ -38,7 +36,6 @@ fn compositor_name() -> &'static str {
     }
 }
 
-/// QML KeybindRow._prettyKey.
 fn pretty_key(k: &str) -> String {
     let k = k.trim();
     let low = k.to_lowercase();
@@ -74,7 +71,6 @@ fn pretty_key(k: &str) -> String {
     s.to_string()
 }
 
-/// Split index near the middle that falls on a section boundary (within 8 rows), as QML.
 fn split_point(binds: &[KeybindEntry]) -> usize {
     let n = binds.len();
     if n == 0 {

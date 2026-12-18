@@ -1,4 +1,3 @@
-//! App launcher (port of QML AppLauncher.qml), plus the query input both search cards share.
 //!
 //!   ┌───────────────────────────┬──────────────────┐
 //!   │                           │ [🔍 Search apps…] │
@@ -7,7 +6,6 @@
 //!   │                           │ ▣ Files           │
 //!   └───────────────────────────┴──────────────────┘
 //!
-//! Hover only selects once the pointer has moved after the card opened (QML mouseActivated),
 //! so a pointer resting where the card appears does not steal the keyboard selection.
 
 use std::time::{Duration, Instant};
@@ -31,7 +29,6 @@ pub fn panel_w(card_w: f64) -> f64 {
 const ROW_H: f64 = 54.0;
 const ROW_GAP: f64 = 4.0;
 const RADIUS: f64 = 12.0;
-/// QML mouseReadyTimer.
 pub const MOUSE_READY: Duration = Duration::from_millis(150);
 
 pub const ESC: u32 = 1;
@@ -178,7 +175,6 @@ impl Query {
     }
 }
 
-/// QML's search glyph ("M 7 7 m -5 0 a 5 5 0 1 0 10 0 a 5 5 0 1 0 -10 0 M 11 11 L 16 16"), in
 /// a `size` box (the path spans 0..16 of a 24 box, drawn at size/16 scale).
 pub fn search_icon(cr: *mut Cairo, x: f64, y: f64, size: f64, color: Rgba, stroke: f64) {
     svg::draw_path(

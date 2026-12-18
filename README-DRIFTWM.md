@@ -91,9 +91,9 @@ driftwm msg action reload-config
 ## Обои (lobster-wallpaper)
 
 - Пакеты обоев: `crates/lobster-wallpaper`, примеры в `examples/wallpapers/`
-  (`eye`, `ascii-eye`, `combo`, `video-loop`, `asciieye`). Подключение: `wallpaper_pack` в
+  (`eye`, `combo`, `video-loop`, `asciieye`). Подключение: `wallpaper_pack` в
   `~/.config/lobster/config.json`, после чего `lobsterd` запускает `lobster-wallpaper present`.
-- `asciieye`: порт глаза из github.com/excepterr/asciieye (MIT, см. `LICENSE.asciieye`).
+- `asciieye`: процедурный глаз (MIT, см. `LICENSE.asciieye`).
   Порт математики, не пиксельная копия; печать кандзи и клики не перенесены.
 - Видеофон (`kind = "video"`) декодирует `lobster-video` в отдельном процессе.
 - Исправлено: `lobster_common::video::VideoStream` падал, если память кадров получала номер fd 3

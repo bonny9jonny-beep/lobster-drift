@@ -54,7 +54,6 @@ impl FileResult {
     }
 }
 
-/// plocate candidates per query and how many of them get classified (QML SearchProviderFiles).
 const PLOCATE_LIMIT: &str = "2000";
 const STAT_BATCH: usize = 300;
 const HOME_DIRS: [&str; 8] = ["Desktop", "Documents", "Downloads", "Music", "Pictures", "Videos", "Templates", "Public"];
@@ -63,7 +62,6 @@ fn has_glob(q: &str) -> bool {
     q.chars().any(|c| matches!(c, '*' | '?' | '[' | ']' | '\\'))
 }
 
-/// Rank candidate paths for `q` like QML: exact basename, then basename prefix, then inside
 /// $HOME, then shorter, then alphabetical. Hidden paths are dropped unless `include_hidden`.
 pub fn rank_paths(mut paths: Vec<String>, q: &str, home: &str, include_hidden: bool) -> Vec<String> {
     let ql = q.to_lowercase();
@@ -136,7 +134,6 @@ pub fn search_paths(query: &str, include_hidden: bool) -> (Vec<FileResult>, Vec<
     (folders, files)
 }
 
-/// Themed icon name for a file (QML SearchProviderFiles._iconForPath).
 pub fn icon_for_path(path: &str) -> &'static str {
     let name = path.rsplit('/').next().unwrap_or(path);
     let ext = match name.rfind('.') {
@@ -175,7 +172,6 @@ pub fn search_files(query: &str, limit: usize) -> Vec<FileResult> {
     folders
 }
 
-// ── plocate index (QML IndexService) ──────────────────────────────────────
 
 /// The database the file search reads.
 pub const PLOCATE_DB: &str = "/var/lib/plocate/plocate.db";
@@ -191,7 +187,6 @@ pub fn last_indexed() -> Option<String> {
     Some(format!("{:02}/{:02}/{} {:02}:{:02}", tm.tm_mday, tm.tm_mon + 1, tm.tm_year + 1900, tm.tm_hour, tm.tm_min))
 }
 
-/// Rebuild the plocate index through polkit (`pkexec updatedb --prune-bind-mounts no`, as QML).
 /// Blocks for the whole run; Err carries the message to show. `on_dialog_closed` runs once the
 /// polkit dialog is gone: when pkexec has authenticated (it execs updatedb in the same process)
 /// or exited (cancelled or failed), so callers can bring their UI back during the long rebuild.

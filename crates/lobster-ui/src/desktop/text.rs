@@ -1,13 +1,11 @@
 // ─────────────────────────────────────────────────────────────────────────
 // desktop/text.rs — Pango text with pixel sizes, alignment, ellipsis and
-// QML-style "Text.Fit" shrinking, used by the desktop widgets.
 // ─────────────────────────────────────────────────────────────────────────
 
 use std::ffi::CString;
 
 use crate::cairo_backend::*;
 
-/// Nerd Font glyph families (the QML used CaskaydiaCove; any installed Nerd Font works).
 pub const ICON_FONT: &str = "CaskaydiaCove Nerd Font Mono, MesloLGS Nerd Font Mono, Symbols Nerd Font Mono, Symbols Nerd Font";
 
 #[derive(Clone, Copy, PartialEq)]
@@ -78,7 +76,6 @@ pub fn draw_in_box(cr: *mut Cairo, text: &str, st: &TextStyle, bx: f64, by: f64,
     }
 }
 
-/// Largest pixel size <= `st.px` (and >= `min_px`) at which `text` fits the box, like QML
 /// `fontSizeMode: Text.Fit`.
 pub fn fit_px(cr: *mut Cairo, text: &str, st: &TextStyle, bw: f64, bh: f64, min_px: f64) -> f64 {
     let mut px = st.px;

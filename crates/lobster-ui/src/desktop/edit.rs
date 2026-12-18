@@ -1,7 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────
 // desktop/edit.rs — desktop edit mode (`lobster-ui desktop-edit`)
 //
-// Port of modules/DesktopEditMode.qml: a full-screen overlay showing the
 // wallpaper with live previews of every widget at its working position.
 //
 //   drag a widget          move it (clamped on screen)

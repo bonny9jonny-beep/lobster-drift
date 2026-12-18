@@ -33,7 +33,6 @@ struct IdleState {
     notifier: Option<ExtIdleNotifierV1>,
     seat: Option<wl_seat::WlSeat>,
     notification: Option<ExtIdleNotificationV1>,
-    /// Fires 30 s before the lock (QML dimIdleMonitor).
     dim_notification: Option<ExtIdleNotificationV1>,
     /// Without auto-lock: fires after the same timeout, so idle animations still stop.
     away_notification: Option<ExtIdleNotificationV1>,

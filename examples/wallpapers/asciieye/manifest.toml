@@ -1,8 +1,8 @@
 [package]
 name = "asciieye"
 version = "1.0.0"
-author = "excepterr (original), ported to Lobster Drift"
-description = "Procedural gothic ASCII eye that tracks the pointer, blinks and glitches. Ported from github.com/excepterr/asciieye (MIT, see LICENSE.asciieye)."
+author = "Lobster Drift"
+description = "Procedural gothic ASCII eye that tracks the pointer, blinks and glitches. MIT licence, see LICENSE.asciieye."
 
 [background]
 color = "#030305"

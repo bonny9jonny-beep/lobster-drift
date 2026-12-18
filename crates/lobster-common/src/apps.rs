@@ -384,7 +384,6 @@ pub fn load_all_desktop_apps() -> Vec<DesktopApp> {
     apps
 }
 
-/// QML Fuzzy.scoreLegacy: subsequence match with bonuses for contiguous runs, word starts and a
 /// prefix match; longer texts score slightly lower. None when `query` is not a subsequence.
 pub fn fuzzy_score(query: &str, text: &str) -> Option<f64> {
     let q: Vec<char> = query.to_lowercase().chars().collect();
@@ -416,7 +415,6 @@ pub fn fuzzy_score(query: &str, text: &str) -> Option<f64> {
     Some(score)
 }
 
-/// Applications matching `query`, best first (QML SearchProviderApps: name, generic name x0.8,
 /// keywords x0.5). An empty query returns every app in name order.
 pub fn search_apps(apps: &[DesktopApp], query: &str) -> Vec<DesktopApp> {
     let q = query.trim();

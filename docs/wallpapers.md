@@ -15,7 +15,7 @@ Try the examples in `examples/wallpapers/`:
 ```sh
 lobster-wallpaper check  examples/wallpapers/eye --size 1920x1080
 lobster-wallpaper render examples/wallpapers/combo --size 1280x800 --frames 60 --out-dir /tmp/frames --cursor 900,300
-lobster-wallpaper run    examples/wallpapers/ascii-eye --size 1920x1080 --out-file /tmp/wallpaper.png --driftwm
+lobster-wallpaper run    examples/wallpapers/asciieye --size 1920x1080 --out-file /tmp/wallpaper.png --driftwm
 ```
 
 `run` keeps going and rewrites `--out-file` each frame. It reloads the pack when any file in the
@@ -148,8 +148,6 @@ With no provider, `ctx.cursor.visible` is false. Scripts should handle that case
 ## Examples
 
 * **eye**: a procedural eye. The iris follows the pointer and the lids blink. No assets.
-* **ascii-eye**: an ASCII eye built each frame from the pointer. Fast movement and bursts make the
-  rows shift and split. Uses a font from `assets/`.
 * **combo**: a looping video (48 PNG frames), a gentle sway of the background, a breathing glow with
   transparency, an ASCII eye on top, and a caption.
 
@@ -165,7 +163,7 @@ With no provider, `ctx.cursor.visible` is false. Scripts should handle that case
 Set the pack folder in `~/.config/lobster/config.json` (absolute path):
 
 ```json
-{ "wallpaper_pack": "/home/you/wallpapers/ascii-eye" }
+{ "wallpaper_pack": "/home/you/wallpapers/asciieye" }
 ```
 
 `lobsterd` starts `lobster-wallpaper present` with it and switches packs when the setting changes
@@ -190,4 +188,4 @@ Measured on this virtual machine (one vCPU): the `combo` pack at 30 frames a sec
 third of a core. Lower `fps` in `[limits]` for video-heavy packs.
 
 Limits: one output (the compositor picks it); the pointer origin of a second output is not part of
-driftwm's IPC yet; only driftwm has been tested live. See `docs/wallpapers-status.md`.
+driftwm's IPC yet; only driftwm has been tested live.

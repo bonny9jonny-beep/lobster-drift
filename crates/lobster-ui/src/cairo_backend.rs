@@ -425,7 +425,6 @@ pub fn owned_image(path: &str, w: i32, h: i32, preserve_aspect: bool) -> Option<
     lookup_image(path, w, h, preserve_aspect, Decode::Now).map(|s| unsafe { cairo_surface_reference(s) })
 }
 
-/// Decode `path` scaled to *cover* (w, h) keeping its aspect ratio (QML PreserveAspectCrop);
 /// the result is at least as large as the box and is meant to be drawn centred and clipped.
 pub fn cached_image_cover(path: &str, w: i32, h: i32) -> Option<*mut CairoSurface> {
     let (dw, dh, keep) = cover_params(path, w, h);

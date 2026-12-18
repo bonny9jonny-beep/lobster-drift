@@ -11,11 +11,9 @@
 
 Launcher, search, notification center, bar, dock, desktop widgets, lock screen, greeter and more in one shell.
 It draws with cairo/pango straight into Wayland layer surfaces, runs one resident UI process and sits at 0% CPU
-when idle. It started as a Quickshell/QML shell.
+when idle.
 
 > [!WARNING]
-> **Vibe Coded Project:** This is a fully vibe-coded project. If you are uncomfortable with this, please feel free to ignore this repository.
-
 ## ✨ Features
 
 - **Launcher and Spotlight search** in four designs (Classic, Slices, Spectrum, Deck): apps, files, calculator,
@@ -48,7 +46,7 @@ when idle. It started as a Quickshell/QML shell.
 
 ```bash
 VER=0.3.2
-curl -LO https://github.com/bonny9jonny-beep/lobster-drift/releases/download/v$VER/lobster-shell-$VER-1-x86_64.pkg.tar.zst
+curl -LO https://github.com/Hellcat5011/lobster-drift/releases/download/v$VER/lobster-shell-$VER-1-x86_64.pkg.tar.zst
 sudo pacman -U lobster-shell-$VER-1-x86_64.pkg.tar.zst
 lobster-setup          # once, as your user
 ```
@@ -56,7 +54,7 @@ lobster-setup          # once, as your user
 **Any distribution (from source):**
 
 ```bash
-git clone https://github.com/bonny9jonny-beep/lobster-drift.git && cd lobster
+git clone https://github.com/Hellcat5011/lobster-drift.git && cd lobster
 ./deploy/install.sh
 systemctl --user enable --now lobsterd
 ```

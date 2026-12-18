@@ -1,18 +1,14 @@
 // ─────────────────────────────────────────────────────────────────────────
-// wallpaper.rs — wallpaper selector (port of modules/WallpaperSelector.qml)
 //
 // Full-width, background-less carousel of skewed slices on a PathView-like
 // path: the current wallpaper is a wide slice (32% of the screen width) in
 // the middle, its neighbours narrow slices (12%) that fan out to both edges.
 // The list is shuffled on every open and repeated until it has at least 9
-// entries, like the QML picker.
 //
 // Performance: images are never decoded at full size on the UI thread.
-// Thumbnails live in the QML cache (~/.cache/Lobster Drift/thumbs/<md5(path)>.jpg,
 // 35% of the screen width) and are generated for new/changed wallpapers on
 // worker threads; slices are decoded from the thumbnails on a worker thread
 // and handed to the UI as ready pixel buffers. Scrolling animates a
-// continuous position (250 ms OutCubic, QML highlightMoveDuration) per
 // presented frame.
 //
 // Applying opens a strip of colour filters over the carousel: small previews
@@ -575,7 +571,6 @@ impl WallpaperView {
         let cy = panel_y + PANEL_H / 2.0;
         let primary = hex_to_rgba(&theme.primary, 1.0);
 
-        // x (centre) and width-scale along the QML path for an offset d (in items).
         let path = |d: f64| -> (f64, f64) {
             let w = width;
             let s = d.abs();
@@ -610,7 +605,6 @@ impl WallpaperView {
                 continue;
             }
             let top = cy - h / 2.0;
-            // Parallelogram: skew -0.25, shifted right by |h*skew/2| (QML clipItem).
             let sh = (h * SKEW).abs() / 2.0;
             let poly = vec![(x + sh, top), (x + w + sh, top), (x + w - sh, top + h), (x - sh, top + h)];
             let entry = &self.entries[self.order[k]];

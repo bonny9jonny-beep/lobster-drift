@@ -120,20 +120,9 @@ impl Theme {
     }
 
     /// Where matugen's palette actually lives. `colors_path()` is preferred; the template in the
-    /// user's matugen config still writes the QML-era location, so fall back to it (before this
     /// the Rust UI silently used the built-in defaults and never followed the wallpaper).
     pub fn source_path() -> PathBuf {
-        let primary = Self::colors_path();
-        if primary.exists() {
-            return primary;
-        }
-        let home = std::env::var("HOME").unwrap_or_default();
-        let legacy = PathBuf::from(home).join(".config/quickshell/lobster/data/colors.json");
-        if legacy.exists() {
-            legacy
-        } else {
-            primary
-        }
+        Self::colors_path()
     }
 
     pub fn load() -> Self {

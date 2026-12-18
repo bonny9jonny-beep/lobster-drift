@@ -1,7 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────
 // desktop/widgets.rs — drawing for the desktop widgets
 //
-// Ports of modules/Desktop*Content.qml: same sizes, scale factors, margins,
 // fonts and colours (cards are inversePrimary at background_opacity with a
 // 10 px radius; text is onPrimaryContainer). Every function draws in local
 // widget coordinates (0,0)-(w,h) and returns hit regions for clicks, so the
@@ -108,7 +107,6 @@ fn set_rgba(cr: *mut Cairo, c: Rgba) {
     unsafe { cairo_set_source_rgba(cr, c.0, c.1, c.2, c.3) }
 }
 
-/// DesktopWidgetBackground.qml: 10 px radius card unless the widget is transparent.
 pub fn draw_background(cr: *mut Cairo, w: f64, h: f64, look: &Look, transparent: bool) {
     if !transparent {
         fill_rounded_rect(cr, 0.0, 0.0, w, h, 10.0, look.card);
@@ -668,7 +666,6 @@ pub fn draw_wave_progress(cr: *mut Cairo, x0: f64, y0: f64, w: f64, h: f64, sf: 
     }
 }
 
-/// The QML fallback art (a vinyl glyph) drawn natively instead of a data: SVG.
 fn draw_vinyl(cr: *mut Cairo, x: f64, y: f64, w: f64, h: f64, fg: Rgba, hole: Rgba) {
     let s = w.min(h) / 24.0;
     let (ox, oy) = (x + (w - 24.0 * s) / 2.0, y + (h - 24.0 * s) / 2.0);
@@ -901,7 +898,6 @@ pub fn rgb_to_hsl(r: f64, g: f64, b: f64) -> (f64, f64, f64) {
     (h / 6.0, s, l)
 }
 
-/// Dominant-hue palette from 32x32 RGBA samples (port of the QML paletteSampler).
 pub fn palette_from_pixels(px: &[(u8, u8, u8, u8)]) -> Option<MediaPalette> {
     #[derive(Default, Clone, Copy)]
     struct B {

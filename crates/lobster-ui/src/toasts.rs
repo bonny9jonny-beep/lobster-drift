@@ -1,8 +1,6 @@
-//! Notification popups (port of QML NotificationPopup.qml + NcPopupItem.qml).
 //!
 //! A stack of cards in a screen corner or edge centre (`notification_popup_position`). Each
 //! popup is its own card-sized layer surface, so compositor blur (which covers a whole layer
-//! surface on Mango) sits behind each card only, as the QML per-card blur regions did. A popup
 //! moves by changing its layer margins: it slides in from its side (from the top/bottom edge
 //! for centred positions) and collapses its slot when it leaves so the others glide over.
 //! The oldest popup is nearest the screen edge.
@@ -30,7 +28,6 @@ use crate::Globals;
 
 const MAX_VISIBLE: usize = 4;
 const CARD_W: f64 = 360.0;
-/// Vertical gap below each card (QML fullHeight = card.height + 12).
 const GAP: f64 = 12.0;
 const TOP_MARGIN: f64 = 20.0;
 const REST_X: f64 = 10.0;
@@ -220,7 +217,6 @@ pub fn preview_height(path: Option<&str>, w: f64) -> f64 {
     (w * ih as f64 / iw.max(1) as f64).clamp(48.0, PREVIEW_MAX_H).round()
 }
 
-/// Card height for this content (QML: content.implicitHeight + 24; the action row adds 10 + 28,
 /// a preview picture 10 + its height).
 fn measure(summary: &str, body: &str, actions: usize, preview: Option<&str>) -> f64 {
     unsafe {
@@ -689,7 +685,6 @@ pub fn invoke_action(id: u32, action: String) {
     });
 }
 
-/// QML NcNotifIcon: a picture (cover-cropped, rounded) when the notification has one,
 /// otherwise a tinted circle with the themed icon (app icon, desktop entry, app name,
 /// dialog-information), otherwise the app's initial.
 #[allow(clippy::too_many_arguments)]
@@ -873,7 +868,6 @@ fn draw_card(cr: *mut Cairo, c: Content, opacity: f64, style: &Style, theme: &Th
         }
     }
 
-    // Action buttons (QML NcButton compact).
     let inv = cb::hex_to_rgba(&theme.inverse_primary, 1.0);
     for (i, (r, (_, label))) in action_rects(c.actions, c.h).into_iter().zip(c.actions.iter()).enumerate() {
         let hov = c.action_hover == Some(i);

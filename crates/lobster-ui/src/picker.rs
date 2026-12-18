@@ -1,4 +1,3 @@
-//! Screen colour picker (port of QML ColorPicker.qml).
 //!
 //! The overlay first maps transparent and hides the pointer; once a frame without the cursor
 //! has been presented, the screen is frozen with `lobster_capture` (cursor excluded; kept in

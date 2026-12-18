@@ -2,7 +2,6 @@
 // uikit.rs — reusable controls drawn in the global style
 //
 // Switch, slider, text field, button and a searchable dropdown, styled after
-// the QML controls (PillSwitch, StyledComboBox, TextField with a primary@0.1
 // pill background). Used by the settings window and desktop edit mode.
 // ─────────────────────────────────────────────────────────────────────────
 
@@ -33,7 +32,6 @@ fn mix(a: Rgba, b: Rgba, t: f64) -> Rgba {
     crate::ui::mix(a, b, t)
 }
 
-/// PillSwitch.qml: 50x28 track, knob inset 4 px. `on`: knob position 0 (off) .. 1 (on), may
 /// overshoot slightly while it springs; `hover`: hover level 0..1 (see `ui::Fades`).
 pub fn switch(cr: *mut Cairo, r: Rect, on: f64, hover: f64, p: &Palette) {
     switch_pressed(cr, r, on, hover, 0.0, p)
@@ -169,7 +167,6 @@ pub fn text_field(cr: *mut Cairo, r: Rect, text: &str, placeholder: &str, caret:
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum ButtonKind {
-    /// Primary-tinted pill (QML Save button: primary@0.2, hover 0.4).
     Primary,
     /// Outlined pill.
     Outline,

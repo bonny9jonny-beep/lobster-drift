@@ -1,5 +1,4 @@
 // ─────────────────────────────────────────────────────────────────────────
-// settings.rs — the Settings window (port of modules/SettingsWindow.qml)
 //
 // Built from a table of rows, each bound to a Config field through a getter
 // and setter, so every visible control actually reads and writes the config.
@@ -9,7 +8,6 @@
 // so values changed elsewhere meanwhile (edit mode, lobster-ctl) are kept.
 // Slider drags and text edits count as one change each, when they finish.
 //
-// Look follows the QML window: sidebar with search and tabs (selected tab
 // filled with onPrimaryContainer @0.85), a darker content pane (black @0.25,
 // outlineVariant @0.45 border), header with close button, scrolling rows
 // (title 15 px medium, subtitle 12 px @0.6), and a persistent footer.
@@ -83,7 +81,6 @@ const FIREFOX_EXTENSION_URL: &str = "https://addons.mozilla.org/en-US/firefox/ad
 /// Title of the row whose subtitle is the live depth-runtime status.
 const DEPTH_STATUS_ROW: &str = "Status & Device";
 
-/// Last `wallpaper-depth.py status`, shown as that row's subtitle (QML DepthService).
 static DEPTH_STATUS: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 /// Set when DEPTH_STATUS or INDEX_LAST changed and the view has not redrawn since.
 static DEPTH_STATUS_NEW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -121,7 +118,6 @@ fn sound_options() -> Vec<(String, String)> {
         .collect()
 }
 
-/// Title of the file-index row; its subtitle ends with the last index time (QML IndexService).
 const INDEX_ROW: &str = "Rebuild File Index";
 static INDEX_LAST: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
@@ -3401,7 +3397,6 @@ impl SettingsView {
                 self.search.key(BACKSPACE, None, ctrl);
                 self.search_focus = true;
             }
-            // Typing anywhere else goes to the search box (like the QML window).
             (_, Some(c)) if c != ' ' && !ctrl => {
                 self.search_focus = true;
                 self.focus_visible = false;

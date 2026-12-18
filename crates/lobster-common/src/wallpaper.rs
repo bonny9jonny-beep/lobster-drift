@@ -324,7 +324,7 @@ pub fn restore_still_wallpaper(daemon: &str, scheme: Option<&str>, mode: Option<
 
 /// Give the greeter (another user) its own copy of the video, or take it away.
 pub fn sync_greeter_video(video: Option<&Path>) {
-    for dir in ["/var/lib/greetd/lobster", "/var/lib/greetd/quickshell-greeter"].iter().map(Path::new).filter(|d| d.is_dir()) {
+    for dir in ["/var/lib/greetd/lobster"].iter().map(Path::new).filter(|d| d.is_dir()) {
         let target = dir.join(GREETER_VIDEO);
         let Some(video) = video else {
             let _ = fs::remove_file(&target);
@@ -352,7 +352,6 @@ pub fn sync_greeter_video(video: Option<&Path>) {
 pub fn sync_greeter_wallpaper(source: &Path) {
     let state_dirs = [
         "/var/lib/greetd/lobster",
-        "/var/lib/greetd/quickshell-greeter",
     ];
     for dir_str in &state_dirs {
         let dir = Path::new(dir_str);

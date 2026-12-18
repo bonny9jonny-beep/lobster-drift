@@ -1,4 +1,3 @@
-//! Caffeinate: keep the session awake with an idle inhibitor (QML shell.qml IdleInhibitor).
 //!
 //! zwp_idle_inhibitor_v1 needs a mapped surface, so this holds a 1x1 fully transparent layer
 //! surface with an empty input region on the background layer while it is on. Compositor idle

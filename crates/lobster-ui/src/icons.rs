@@ -2,7 +2,6 @@
 // icons.rs — freedesktop icon theme lookup that follows gsettings
 //
 // The icon theme is org.gnome.desktop.interface icon-theme (what GTK apps and
-// the QML shell used). Lookup follows the Icon Theme Specification: the theme,
 // its `Inherits=` chain, then hicolor, then /usr/share/pixmaps; within a theme
 // the directory whose size best matches the request wins (index.theme
 // Size/MinSize/MaxSize/Threshold/Type, scalable allowed).

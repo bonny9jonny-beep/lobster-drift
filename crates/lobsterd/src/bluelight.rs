@@ -1,4 +1,3 @@
-//! Blue light schedule (port of the QML BlueLightFilter service): computes the colour
 //! temperature for the current local time from the config, and drives the gamma thread.
 //!
 //! The scheduler thread re-evaluates every few seconds (transitions are gradual) and at once
@@ -165,7 +164,6 @@ fn location_for(cfg: &Config, ip: Option<(f64, f64)>) -> Option<(f64, f64)> {
     }
 }
 
-/// Same service and fields the QML shell used (scripts/get-location.py).
 fn fetch_ip_location() -> Option<(f64, f64)> {
     let out = Command::new("curl")
         .args(["-s", "--max-time", "5", "http://ip-api.com/json/?fields=lat,lon"])
@@ -269,7 +267,6 @@ pub fn temperature_for_time(now: f64, night_start: f64, night_end: f64, transiti
     (k.round() as u32).clamp(day.min(night), day.max(night))
 }
 
-/// Local (sunset, sunrise) in minutes since midnight (NOAA approximation, as in QML).
 pub fn sun_times(lat: f64, lon: f64, t: &LocalTime) -> (f64, f64) {
     use std::f64::consts::PI;
     let g = 2.0 * PI / 365.0 * (t.day_of_year as f64 - 1.0 + (t.hour as f64 - 12.0) / 24.0);

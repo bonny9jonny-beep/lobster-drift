@@ -5,7 +5,6 @@
 //
 //   • MPRIS: tracks org.mpris.MediaPlayer2.* players from PropertiesChanged /
 //     Seeked / NameOwnerChanged signals (no polling). Player choice matches
-//     the QML get-mpris.sh: the first Playing player, else the last one that
 //     played, else the first paused one. Album art URLs are resolved to local
 //     files (http(s) art is downloaded once into ~/.cache/lobster/mpris-art).
 //

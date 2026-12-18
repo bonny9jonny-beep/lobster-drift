@@ -8,7 +8,6 @@
 //! * [`script`]: the Lua sandbox (time budget, memory cap, no files, no code loading).
 //! * [`api`]: the functions wallpaper authors call.
 //! * `render`: pixels.
-//! * `eye`: the procedural gothic eye (ported from excepterr/asciieye, MIT).
 //! * `cursor`: pointer providers (none, a file, driftwm's IPC).
 //! * `engine`: the frame loop tying it together.
 //! * `present`: the Wayland presenter (background layer, shared-memory buffers).

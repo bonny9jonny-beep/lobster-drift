@@ -1,4 +1,3 @@
-//! lobster-lock: Lobster Drift's session lock screen and greetd greeter (port of QML Lockscreen.qml).
 //!
 //!   lobster-lock               lock the session (ext-session-lock-v1)
 //!   lobster-lock --greeter     greetd greeter (fullscreen window, meant for `cage -s --`); without
@@ -61,9 +60,7 @@ const FADE_OUT_MS: f64 = 350.0;
 const BOX_MS: f64 = 300.0;
 const SHAKE_MS: f64 = 300.0;
 const POP_MS: f64 = 120.0;
-/// Greeter user switch: the old name fades up and out, the new one fades up and in (QML userChangeAnim).
 const NAME_HALF_MS: f64 = 75.0;
-/// Greeter hover: the user name grows to 1.04x and the session label to 1.08x (QML, 150 ms).
 const HOVER_MS: f64 = 150.0;
 const USER_HOVER_SCALE: f64 = 1.04;
 const SESSION_HOVER_SCALE: f64 = 1.08;
@@ -72,7 +69,6 @@ const INACTIVITY: Duration = Duration::from_secs(15);
 static NOTIFICATIONS: AtomicUsize = AtomicUsize::new(0);
 const MASK_FONT: &str = "CaskaydiaCove Nerd Font";
 const MASK_GLYPHS: [char; 4] = ['\u{f0d7}', '\u{f0d8}', '\u{f0d9}', '\u{f0da}'];
-/// Greeter: the last slot of the user list, where a name not in the list is typed (QML newUserSentinel).
 const NEW_USER: &str = "+ NEW USER";
 const LOCK_ICON: &str = "M7 10h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM7 10V6a5 5 0 0 1 10 0v4";
 
@@ -136,14 +132,12 @@ impl Look {
             Mode::Greeter => Theme::load_from_path(&synced).unwrap_or_else(|_| Theme::load()),
             Mode::Lock => Theme::load(),
         };
-        // QML Lockscreen.qml sets font.family "Inter" on every text.
         let font = "Inter".to_string();
         let home = std::env::var("HOME").unwrap_or_default();
         let candidates: Vec<String> = match mode {
             Mode::Lock => vec![format!("{home}/.wa.jpg")],
             Mode::Greeter => vec![
                 "/var/lib/greetd/lobster/wallpaper.jpg".into(),
-                "/var/lib/greetd/quickshell-greeter/wallpaper.jpg".into(),
             ],
         };
         let mut right = cfg.lockscreen_alignment == "right";
@@ -407,7 +401,6 @@ impl App {
     }
 
     /// Greeter: a click on the name steps through the system users, then the "+ NEW USER" slot
-    /// (typing there enters a new name), then wraps around (QML GreeterState.cycleUser).
     fn cycle_user(&mut self) {
         if self.mode != Mode::Greeter {
             return;
@@ -436,7 +429,6 @@ impl App {
         self.sessions.get(self.session_idx).map(|s| s.name.clone()).unwrap_or_else(greetd::detect_default_session).to_uppercase()
     }
 
-    /// Greeter: Tab or a click on the session label picks the next session (QML cycleSession).
     fn cycle_session(&mut self) {
         if self.sessions.is_empty() {
             return;
@@ -447,7 +439,6 @@ impl App {
     }
 
     /// Greeter: Enter on a typed name selects it, adding it to the list before "+ NEW USER"
-    /// (QML GreeterState.commitNewUser).
     fn commit_user(&mut self, name: String) {
         self.user_idx = match self.users.iter().position(|u| *u == name) {
             Some(i) => i,
@@ -630,7 +621,6 @@ impl App {
             _ => {}
         }
         if !self.password_mode && !self.entering_user {
-            // Classic: the first key only opens the password field (as QML).
             self.set_password_mode(true);
             if self.look.theme == LockTheme::Classic {
                 return;
@@ -955,7 +945,6 @@ impl App {
         let (uw, _) = text_size(cr, &shown_user, &user_f);
         let placeholder = self.entering_user && self.text.is_empty() && shown_user == NEW_USER;
         let ucol = if user_hover { l.primary } else if placeholder { a(fg, 0.4) } else { fg };
-        // Hover growth from the aligned edge (QML transformOrigin Item.Left / Item.Right).
         let grow = 1.0 + (USER_HOVER_SCALE - 1.0) * tween(self.user_grow);
         let ox = if l.right { balign(uw) + uw } else { balign(uw) };
         cb::cairo_save(cr);
@@ -1121,7 +1110,6 @@ impl Surf {
     }
 }
 
-/// QML shake: -20, 20, -15, 15, -5, 0 px over 6 x 50 ms (design pixels).
 fn shake_offset(ms: f64) -> f64 {
     let keys = [0.0, -20.0, 20.0, -15.0, 15.0, -5.0, 0.0];
     if ms >= SHAKE_MS {
@@ -1203,7 +1191,6 @@ fn weekday_name() -> String {
     DAYS[local_tm().tm_wday.clamp(0, 6) as usize].to_string()
 }
 
-/// QML "dddd / MMMM d" in upper case.
 fn date_label() -> String {
     let tm = local_tm();
     const DAYS: [&str; 7] = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
@@ -1211,7 +1198,6 @@ fn date_label() -> String {
     format!("{} / {} {}", DAYS[tm.tm_wday.clamp(0, 6) as usize], MONTHS[tm.tm_mon.clamp(0, 11) as usize], tm.tm_mday)
 }
 
-/// Wallpaper (cover-cropped) with QML's 15 % black veil and the side gradient.
 fn render_background(look: &Look, w: i32, h: i32) -> *mut CairoSurface {
     unsafe {
         let img = cb::cairo_image_surface_create(cb::CAIRO_FORMAT_ARGB32, w, h);
@@ -1667,7 +1653,6 @@ fn new_app(mode: Mode) -> Result<App, (i32, String)> {
     }
 
     let sessions = if mode == Mode::Greeter { greetd::sessions() } else { Vec::new() };
-    // Greeter: the last session only when the last user is remembered (QML enum-helper.py),
     // else the configured `defaultSession`.
     let session_idx = if mode == Mode::Greeter {
         let cfg = greetd::load_greeter_config();
@@ -1683,7 +1668,6 @@ fn new_app(mode: Mode) -> Result<App, (i32, String)> {
             if cfg.remember_last_user { greetd::load_last_user().unwrap_or_default() } else { String::new() }
         }
     };
-    // Greeter: the system users; the last user goes into the list when it is missing (QML), and
     // without one the first user is preselected. No users at all: start on "+ NEW USER".
     let mut users = if mode == Mode::Greeter { greetd::users() } else { Vec::new() };
     let mut user = user;
@@ -1735,7 +1719,6 @@ fn new_app(mode: Mode) -> Result<App, (i32, String)> {
         session_idx,
         text: String::with_capacity(TEXT_CAP),
         masks: Vec::new(),
-        // The greeter starts in the field; the lock starts with the badge (QML).
         // The other designs have no badge to open: they take the password right away.
         password_mode: mode == Mode::Greeter || theme != LockTheme::Classic,
         box_anim: if mode == Mode::Greeter { (1.0, 1.0, now) } else { (0.0, 0.0, now) },
@@ -1834,7 +1817,6 @@ fn run(mode: Mode) -> Result<(), (i32, String)> {
                 app.key(key);
             }
         }
-        // QML inactivityTimer: 15 s without input clears the field and closes it.
         // Greeter: the same for the password field; a half-typed new user name is cleared.
         if !app.checking && app.closing.is_none() && app.last_input.elapsed() >= INACTIVITY {
             if app.mode == Mode::Greeter && app.entering_user {

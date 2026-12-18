@@ -84,7 +84,6 @@ pub(crate) fn find_script(rel_path: &str) -> Option<PathBuf> {
 
     if let Ok(home) = env::var("HOME") {
         candidates.push(PathBuf::from(&home).join(".local/share/lobster").join(rel_path));
-        candidates.push(PathBuf::from(&home).join(".config/quickshell/lobster").join(rel_path));
     }
 
     if let Ok(exe) = env::current_exe() {

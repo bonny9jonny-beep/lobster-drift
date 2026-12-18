@@ -1,7 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────
 // desktop/ — the desktop widgets layer (`lobster-ui desktop`)
 //
-// Rewrite of the QML Desktop* windows. Like QML, every widget is its own
 // layer-shell surface (Bottom layer) sized to the widget, so a change in one
 // widget only redraws and uploads that widget's pixels:
 //
@@ -305,7 +304,6 @@ fn cut_depth_mask(cr: *mut Cairo, path: &str, (sw, sh): (f64, f64), rect: Rect, 
     }
 }
 
-/// QML DepthService maskFade duration.
 const DEPTH_FADE_MS: f64 = 200.0;
 
 /// The desktop widgets layer as a component of the lobster-ui event loop.
@@ -991,7 +989,6 @@ impl Desk {
         }
     }
 
-    /// Hide the parts of a widget that the wallpaper's foreground covers (QML DepthMask with
     /// maskInverted): the screen-sized mask, cropped to the widget, is cut out with DEST_OUT.
     /// Returns true while the mask is still fading in.
     fn apply_depth_mask(&mut self, cr: *mut Cairo, rect: Rect) -> bool {
@@ -1007,7 +1004,6 @@ impl Desk {
             }
             None => 1.0,
         };
-        // InOutQuad, as the QML Behavior.
         let a = if k < 0.5 { 2.0 * k * k } else { 1.0 - (-2.0 * k + 2.0).powi(2) / 2.0 };
         cut_depth_mask(cr, path, self.screen, rect, a);
         self.depth_fade.is_some()
@@ -1241,7 +1237,6 @@ impl Desk {
                 widgets::draw_timer(cr, w, h, &p, &self.look, &crate::timer_client::snapshot(), hovered)
             }
         };
-        // Only widgets sent to the background pass behind the wallpaper scenery (QML DepthMask).
         if p.send_to_background {
             let rect = self.widgets[i].rect;
             animating |= self.apply_depth_mask(cr, rect);
@@ -1699,7 +1694,6 @@ impl Desk {
         self.close_menu();
         self.hide_tip();
         let (Some(comp), Some(ls)) = (self.compositor.clone(), self.layer_shell.clone()) else { return };
-        // Size: widest label, fixed row heights (QML popup menu metrics).
         let probe = unsafe { cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1) };
         let pcr = unsafe { cairo_create(probe) };
         let st = text::TextStyle { family: &self.look.family, px: 13.0, bold: false, color: self.look.fg };

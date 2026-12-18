@@ -512,7 +512,7 @@ fn unit_text(bin: &Path) -> String {
         "# Written by Lobster Drift (Settings > System > Use Lobster Drift's Keyring); removed when turned off.\n\
          [Unit]\n\
          Description=Lobster keyring (Secret Service)\n\
-         Documentation=https://github.com/bonny9jonny-beep/lobster-drift\n\
+         Documentation=https://github.com/Hellcat5011/lobster-drift\n\
          \n\
          [Service]\n\
          Type=dbus\n\
