@@ -7,28 +7,41 @@
 //! Replay_<time>.<ext> next to `path` and prints `SAVED <path> <seconds>` (or `FAILED <why>`)
 //! on stdout for lobsterd.
 
+#[cfg(feature = "pipewire")]
 mod audio;
+#[cfg(feature = "pipewire")]
 mod cast;
+#[cfg(feature = "ffmpeg")]
 mod encode;
 
+#[cfg(feature = "ffmpeg")]
 use ffmpeg_next::format::Pixel;
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 use lobster_common::capture::{RecordJob, RecordTarget};
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 use std::time::{Duration, Instant};
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 use wayland_client::protocol::wl_shm;
 
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 pub(crate) static STOP: AtomicBool = AtomicBool::new(false);
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 /// Replay buffer: save what is in memory.
 static SAVE: AtomicBool = AtomicBool::new(false);
 
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 extern "C" fn on_signal(_: libc::c_int) {
     STOP.store(true, Ordering::SeqCst);
 }
 
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 extern "C" fn on_save(_: libc::c_int) {
     SAVE.store(true, Ordering::SeqCst);
 }
 
+#[cfg(feature = "ffmpeg")]
 /// Replay buffer: write the clip and tell lobsterd.
 fn save_replay(rec: &encode::Recorder, job: &RecordJob) {
     use std::io::Write;
@@ -49,6 +62,7 @@ fn save_replay(rec: &encode::Recorder, job: &RecordJob) {
     let _ = out.flush();
 }
 
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--cast") {
         unsafe {
@@ -94,6 +108,22 @@ fn main() {
     }
 }
 
+#[cfg(not(all(feature = "pipewire", feature = "ffmpeg")))]
+fn main() {
+    let mut missing = Vec::new();
+    #[cfg(not(feature = "pipewire"))]
+    missing.push("pipewire");
+    #[cfg(not(feature = "ffmpeg"))]
+    missing.push("ffmpeg");
+    eprintln!("[lobster-rec] Error: Built without: {}.", missing.join(", "));
+    eprintln!("  Screen recording requires PipeWire and FFmpeg.");
+    eprintln!("  To enable:");
+    eprintln!("    1. Install dependencies: sudo pacman -S pipewire ffmpeg");
+    eprintln!("    2. Rebuild with: cargo build --release --features pipewire,ffmpeg");
+    std::process::exit(1);
+}
+
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 fn record(job: &RecordJob) -> Result<(), String> {
     if let Some(dir) = std::path::Path::new(&job.path).parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
