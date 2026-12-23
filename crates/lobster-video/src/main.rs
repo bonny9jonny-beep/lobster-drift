@@ -260,6 +260,10 @@ fn main() {
 
 #[cfg(not(feature = "ffmpeg"))]
 fn main() {
-    eprintln!("[lobster-video] Built without FFmpeg support. Rebuild with: cargo build --features ffmpeg");
+    eprintln!("[lobster-video] Error: Built without FFmpeg support.");
+    eprintln!("  Video wallpapers require FFmpeg.");
+    eprintln!("  To enable:");
+    eprintln!("    1. Install FFmpeg: sudo pacman -S ffmpeg  (or your package manager)");
+    eprintln!("    2. Rebuild with: cargo build --release --features ffmpeg");
     std::process::exit(1);
 }

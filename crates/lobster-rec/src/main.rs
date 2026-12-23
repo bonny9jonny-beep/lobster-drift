@@ -115,7 +115,11 @@ fn main() {
     missing.push("pipewire");
     #[cfg(not(feature = "ffmpeg"))]
     missing.push("ffmpeg");
-    eprintln!("[lobster-rec] Built without: {}. Rebuild with full features.", missing.join(", "));
+    eprintln!("[lobster-rec] Error: Built without: {}.", missing.join(", "));
+    eprintln!("  Screen recording requires PipeWire and FFmpeg.");
+    eprintln!("  To enable:");
+    eprintln!("    1. Install dependencies: sudo pacman -S pipewire ffmpeg");
+    eprintln!("    2. Rebuild with: cargo build --release --features pipewire,ffmpeg");
     std::process::exit(1);
 }
 
