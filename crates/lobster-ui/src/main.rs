@@ -48,6 +48,7 @@ mod settings;
 mod settings_layers;
 mod settings_look;
 mod settings_previews;
+mod settings_rows;
 mod settings_calendars;
 mod shadow;
 mod spotlight;
