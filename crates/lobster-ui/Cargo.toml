@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[features]
+default = ["pipewire"]
+pipewire = ["dep:pipewire"]
+
 [dependencies]
 lobster-common = { path = "../lobster-common" }
 lobster-capture = { path = "../lobster-capture" }
@@ -26,5 +30,5 @@ hkdf = "0.12"
 sha2 = "0.10"
 base64 = "0.22"
 getrandom = "0.2"
-# Sound page level meters (meters.rs)
-pipewire = { version = "0.10", features = ["v0_3_34"] }
+# Sound page level meters (meters.rs) - optional
+pipewire = { version = "0.10", features = ["v0_3_34"], optional = true }
