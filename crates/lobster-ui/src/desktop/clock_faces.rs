@@ -1,7 +1,7 @@
 // desktop/clock_faces.rs — the digital clock widget's other faces
 // (`style`): Stacked (hour over an outlined minute, the day written
-// up the side in a gradient), Tiles (two-tone 2×2 digits cut apart where they overlap) and Outline (thin outlined
-// digits, dot colon). Each face has its own fixed fonts: the widget's font
+// up the side in a gradient), Tiles (two-tone 2×2 digits cut apart where they overlap), Outline (thin outlined
+// digits, dot colon) and Aurora (gradient digits with a soft glow). Each face has its own fixed fonts: the widget's font
 // option is for the Classic face only.
 
 use std::f64::consts::PI;
@@ -29,16 +29,18 @@ pub enum Face {
     Stacked,
     Tiles,
     Outline,
+    Aurora,
 }
 
 impl Face {
-    pub const ALL: [Face; 4] = [Face::Classic, Face::Stacked, Face::Tiles, Face::Outline];
+    pub const ALL: [Face; 5] = [Face::Classic, Face::Stacked, Face::Tiles, Face::Outline, Face::Aurora];
 
     pub fn from_style(s: &str) -> Face {
         match s {
             "stacked" => Face::Stacked,
             "tiles" => Face::Tiles,
             "outline" => Face::Outline,
+            "aurora" => Face::Aurora,
             _ => Face::Classic,
         }
     }
@@ -49,6 +51,7 @@ impl Face {
             Face::Stacked => "stacked",
             Face::Tiles => "tiles",
             Face::Outline => "outline",
+            Face::Aurora => "aurora",
         }
     }
 
@@ -58,6 +61,7 @@ impl Face {
             Face::Stacked => "Stacked",
             Face::Tiles => "Tiles",
             Face::Outline => "Outline",
+            Face::Aurora => "Aurora",
         }
     }
 
@@ -288,6 +292,67 @@ pub fn draw_outline(cr: *mut Cairo, w: f64, h: f64, p: &WidgetPosition, look: &L
     }
 }
 
+/// Gradient digits with a soft glow (Aurora): the time filled with a linear gradient along the
+/// digits, a faint wide stroke underneath as the glow, and a thin light edge on top.
+pub fn draw_aurora(cr: *mut Cairo, w: f64, h: f64, p: &WidgetPosition, look: &Look, now: &LocalTime) {
+    let (fx, fy, fw, fh) = content(w, h);
+    let time = format!("{}:{:02}", hour_digits(now), now.minute);
+    let date_h = if p.hide_date { 0.0 } else { (fh * 0.16).clamp(12.0, 34.0) };
+    let time_h = (fh - date_h * 1.3).max(1.0);
+
+    let family = font("LOBSTER_CLOCK_AURORA", HEAVY);
+    let probe = TextStyle { family: &family, px: 100.0, bold: false, color: look.fg };
+    let (_, _, tw, th) = ink_extents(cr, &time, &probe);
+    let scale = (fw / tw.max(1.0)).min(time_h / th.max(1.0));
+    let st = TextStyle { px: (100.0 * scale).floor().max(8.0), ..probe };
+    let (_, _, tw, th) = ink_extents(cr, &time, &st);
+    let x = fx + (fw - tw) / 2.0;
+    let top = fy + (time_h - th) / 2.0;
+
+    // The theme's primary hue to a neighbour further round the wheel; the glow keeps the hue.
+    let (hue, _, _) = rgb_to_hsl(look.primary.0, look.primary.1, look.primary.2);
+    let (_, _, fg_l) = rgb_to_hsl(look.fg.0, look.fg.1, look.fg.2);
+    let (l0, l1) = if fg_l > 0.5 { (0.62, 0.52) } else { (0.55, 0.68) };
+    let stops = [hsla(hue, 0.9, l0), hsla((hue + 0.18).rem_euclid(1.0), 0.9, l1)];
+    let glow = hsla(hue, 0.9, if fg_l > 0.5 { 0.6 } else { 0.55 });
+
+    unsafe {
+        cairo_save(cr);
+        cairo_set_line_join(cr, 1);
+        cairo_set_line_cap(cr, 1);
+        // The glow: the same path stroked wide and faint, widest first, then filled so the
+        // digits have a base under the gradient.
+        for (width_k, alpha) in [(0.10, 0.08), (0.05, 0.14)] {
+            ink_path(cr, &time, &st, x, top);
+            let gc = with_alpha(glow, alpha);
+            cairo_set_source_rgba(cr, gc.0, gc.1, gc.2, gc.3);
+            cairo_set_line_width(cr, (st.px * width_k).max(1.5));
+            cairo_stroke_preserve(cr);
+            cairo_fill(cr);
+        }
+        ink_path(cr, &time, &st, x, top);
+        let grad = cairo_pattern_create_linear(x, top, x + tw, top + th);
+        for (k, c) in stops.iter().enumerate() {
+            cairo_pattern_add_color_stop_rgba(grad, k as f64, c.0, c.1, c.2, 1.0);
+        }
+        cairo_set_source(cr, grad);
+        cairo_fill_preserve(cr);
+        let edge = with_alpha(look.fg, 0.35);
+        cairo_set_source_rgba(cr, edge.0, edge.1, edge.2, edge.3);
+        cairo_set_line_width(cr, (st.px * 0.012).max(1.0));
+        cairo_stroke(cr);
+        cairo_pattern_destroy(grad);
+        cairo_restore(cr);
+    }
+
+    if !p.hide_date {
+        let date = now.format("%A  %-d %B");
+        let dst = TextStyle { family: LIGHT, px: date_h * 0.7, bold: false, color: with_alpha(look.fg, 0.75) };
+        let px = fit_px(cr, &date, &dst, fw, date_h, 7.0);
+        draw_in_box(cr, &date, &TextStyle { px, ..dst }, fx, fy + fh - date_h, fw, date_h, Align::Center);
+    }
+}
+
 #[cfg(test)]
 mod depth {
     use super::*;
@@ -376,6 +441,8 @@ mod render {
             ("tiles", 220, 260, false),
             ("outline", 420, 180, false),
             ("outline", 420, 140, true),
+            ("aurora", 360, 200, false),
+            ("aurora", 360, 160, true),
         ];
         for (face, w, h, hide) in faces {
             let mut p = cfg.desktop_layout.clock.clone();

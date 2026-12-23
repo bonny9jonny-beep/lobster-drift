@@ -40,6 +40,7 @@ pub fn preview_size(id: WidgetId, style: &str) -> (f64, f64) {
         (WidgetId::Clock, "stacked") => (360.0, 260.0),
         (WidgetId::Clock, "tiles") => (220.0, 260.0),
         (WidgetId::Clock, "outline") => (420.0, 180.0),
+        (WidgetId::Clock, "aurora") => (360.0, 200.0),
         (WidgetId::Clock, _) => (360.0, 180.0),
         (WidgetId::AnalogClock, _) => (200.0, 200.0),
         (WidgetId::Batteries, "rings") => (340.0, 170.0),
