@@ -7,10 +7,14 @@
 //! Replay_<time>.<ext> next to `path` and prints `SAVED <path> <seconds>` (or `FAILED <why>`)
 //! on stdout for lobsterd.
 
+#[cfg(feature = "pipewire")]
 mod audio;
+#[cfg(feature = "pipewire")]
 mod cast;
+#[cfg(feature = "ffmpeg")]
 mod encode;
 
+#[cfg(feature = "ffmpeg")]
 use ffmpeg_next::format::Pixel;
 use lobster_common::capture::{RecordJob, RecordTarget};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -29,6 +33,7 @@ extern "C" fn on_save(_: libc::c_int) {
     SAVE.store(true, Ordering::SeqCst);
 }
 
+#[cfg(feature = "ffmpeg")]
 /// Replay buffer: write the clip and tell lobsterd.
 fn save_replay(rec: &encode::Recorder, job: &RecordJob) {
     use std::io::Write;
@@ -49,6 +54,7 @@ fn save_replay(rec: &encode::Recorder, job: &RecordJob) {
     let _ = out.flush();
 }
 
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("--cast") {
         unsafe {
@@ -94,6 +100,18 @@ fn main() {
     }
 }
 
+#[cfg(not(all(feature = "pipewire", feature = "ffmpeg")))]
+fn main() {
+    let mut missing = Vec::new();
+    #[cfg(not(feature = "pipewire"))]
+    missing.push("pipewire");
+    #[cfg(not(feature = "ffmpeg"))]
+    missing.push("ffmpeg");
+    eprintln!("[lobster-rec] Built without: {}. Rebuild with full features.", missing.join(", "));
+    std::process::exit(1);
+}
+
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 fn record(job: &RecordJob) -> Result<(), String> {
     if let Some(dir) = std::path::Path::new(&job.path).parent() {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
