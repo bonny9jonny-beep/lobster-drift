@@ -503,16 +503,16 @@ fn flow_height(places: &[Place]) -> f64 {
 }
 
 /// The window switcher row's compositor advice (filled when the switcher is turned on).
-const SWITCHER_ROW: &str = "Compositor Setup";
+pub(crate) const SWITCHER_ROW: &str = "Compositor Setup";
 /// A battery here can stop charging early (the Charge Limit row is shown).
 #[allow(dead_code)]
-static CHARGE_LIMIT: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| !lobster_common::hardware::charge_limit_files().is_empty());
-static SWITCHER_STATUS: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+pub(crate) static CHARGE_LIMIT: std::sync::LazyLock<bool> = std::sync::LazyLock::new(|| !lobster_common::hardware::charge_limit_files().is_empty());
+pub(crate) static SWITCHER_STATUS: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
 /// Turning the switcher on: look for Alt+Tab in the compositor's config and say what to change
 /// (here and in a notification); turning it off clears the advice.
 #[allow(dead_code)]
-fn switcher_check(on: bool) {
+pub(crate) fn switcher_check(on: bool) {
     let advice = if on { lobster_common::alt_tab::advice() } else { None };
     *SWITCHER_STATUS.lock().unwrap() = advice.clone().unwrap_or_default();
     if let Some(text) = advice {
@@ -643,7 +643,7 @@ pub(crate) fn valid_time(s: &str) -> bool {
 
 /// Saved settings to go back to, newest first ("" = keep the present ones).
 #[allow(dead_code)]
-fn history_options() -> Vec<(String, String)> {
+pub(crate) fn history_options() -> Vec<(String, String)> {
     let mut out = vec![("Choose\u{2026}".to_string(), String::new())];
     for (ts, path) in lobster_common::config_history::list() {
         out.push((local_time_label(ts), path.to_string_lossy().to_string()));

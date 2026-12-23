@@ -15,7 +15,8 @@ use crate::settings::{
     shortcut_pills_get, shortcut_pills_set, shown_theme, sound_options, valid_hhmm, valid_time,
     widget_has_font, widget_searching, widget_shown, Action, Control, Row, WIDGET_ORDER,
     WIDGET_SEL, WIDGETS_TAB, DEPTH_STATUS_ROW, VIDEO_WALLPAPER_ROW, WALLPAPER_DAEMON_ROW,
-    NOTIFICATION_SOUND_ROW, THEME_FILTER_NOTE,
+    NOTIFICATION_SOUND_ROW, THEME_FILTER_NOTE, history_options, switcher_check, CHARGE_LIMIT,
+    SWITCHER_ROW, SWITCHER_STATUS,
 };
 use std::sync::atomic::Ordering::Relaxed;
 
@@ -621,12 +622,36 @@ fn rows_tab16() -> Vec<Row> {
             control: Switch(|c| c.capture_audio_desktop, |c, v| c.capture_audio_desktop = v) },
         Row { tab: 16, title: "Microphone", subtitle: "Record the default microphone. Also switchable in the capture overlay.", visible: always,
             control: Switch(|c| c.capture_audio_mic, |c, v| c.capture_audio_mic = v) },
+        heading(16, "Replay Buffer"),
+        Row { tab: 16, title: "Replay Buffer", subtitle: "Keeps the last seconds of the screen in memory (encoded on the GPU when it can) so you can save something that just happened: bind lobster-ctl screenshot replay to a key. Uses the recording folder, format, codec and quality above; desktop audio when that is on.", visible: always,
+            control: Switch(|c| c.replay_enabled, |c, v| c.replay_enabled = v) },
+        Row { tab: 16, title: "Replay Length", subtitle: "How much a saved replay holds.", visible: |c| c.replay_enabled,
+            control: Combo { options: |_| crate::settings::opts(&[("15 seconds", "15"), ("30 seconds", "30"), ("1 minute", "60"), ("2 minutes", "120"), ("5 minutes", "300")]), get: |c| c.replay_seconds.to_string(), set: |c, v| c.replay_seconds = v.parse().unwrap_or(30), fonts: false } },
     ]
 }
 
 fn rows_tab17() -> Vec<Row> {
-    // Tab 17 is currently unused
-    vec![]
+    use Control::*;
+    vec![
+        heading(17, "Lobster Drift Downloads"),
+        Row { tab: 17, title: "Firefox Extension", subtitle: "Lobster Drift Downloads hands Firefox's downloads to Lobster Drift, adds Download with Lobster Drift to the link menu and finds videos on pages. Free on addons.mozilla.org.", visible: always,
+            control: Buttons(&[("Get Lobster Drift Downloads", Action::FirefoxExtension, ButtonKind::Primary)]) },
+        Row { tab: 17, title: "Download Folder", subtitle: "Where Lobster Drift's own downloads go (lobster-ctl download and the Lobster Drift Downloads Firefox extension). Empty: your Downloads folder.", visible: always,
+            control: Text { get: |c| c.download_dir.clone(), set: |c, v| { c.download_dir = v.trim().to_string(); true }, placeholder: "~/Downloads", browse: true } },
+        Row { tab: 17, title: "Confirm Browser Downloads", subtitle: "A download Firefox hands to Lobster Drift opens a card first: change its name or folder, then Download (or Cancel).", visible: always,
+            control: Switch(|c| c.download_confirm, |c, v| c.download_confirm = v) },
+        Row { tab: 17, title: "Connections per Download", subtitle: "A download starts on one connection and adds more while they help, up to this many. Servers that allow fewer get fewer.", visible: always,
+            control: Slider { min: 1.0, max: 16.0, step: 1.0, get: |c| c.download_connections as f64, set: |c, v| c.download_connections = v.round() as u32, fmt: |v| format!("{v:.0}") } },
+        Row { tab: 17, title: "Downloads at Once", subtitle: "More wait in the queue and start as others finish.", visible: always,
+            control: Slider { min: 1.0, max: 8.0, step: 1.0, get: |c| c.download_max_active as f64, set: |c, v| c.download_max_active = v.round() as u32, fmt: |v| format!("{v:.0}") } },
+        Row { tab: 17, title: "Speed Limit", subtitle: "Shared by all running downloads.", visible: always,
+            control: Slider { min: 0.0, max: 100.0, step: 1.0, get: |c| (c.download_speed_limit_kb / 1024) as f64, set: |c, v| c.download_speed_limit_kb = v.round() as u32 * 1024, fmt: |v| if v < 0.5 { "No limit".into() } else { format!("{v:.0} MB/s") } } },
+        heading(17, "Browser Downloads"),
+        Row { tab: 17, title: "Download Progress", subtitle: "A pill at the top of the screen while browsers or brisk download into your Downloads folder, and a notification with Open and Show in Folder when a download finishes.", visible: always,
+            control: Switch(|c| c.downloads_watch, |c, v| c.downloads_watch = v) },
+        Row { tab: 17, title: "More Download Folders", subtitle: "Lobster Drift follows your Downloads folder and the folders Firefox, Chromium-based browsers and brisk save to. Add other folders here, separated by spaces.", visible: |c| c.downloads_watch,
+            control: Text { get: |c| c.downloads_extra_dirs.join(" "), set: |c, v| { c.downloads_extra_dirs = v.split_whitespace().map(str::to_string).collect(); true }, placeholder: "~/Videos/Incoming", browse: false } },
+    ]
 }
 
 fn rows_tab18() -> Vec<Row> {
@@ -635,6 +660,51 @@ fn rows_tab18() -> Vec<Row> {
         heading(18, "System"),
         Row { tab: 18, title: "Export Config", subtitle: "Save your settings to a file.", visible: always,
             control: Buttons(&[("Export\u{2026}", Action::ExportConfig, ButtonKind::Outline), ("Import\u{2026}", Action::ImportConfig, ButtonKind::Outline)]) },
+        heading(18, "Authentication"),
+        Row { tab: 18, title: "Polkit Agent", subtitle: "Ask for your password when an app needs administrator rights. Replaces polkit-gnome (stop it first: only one agent per session).", visible: always,
+            control: Switch(|c| c.polkit_agent_enabled, |c, v| c.polkit_agent_enabled = v) },
+        Row { tab: 18, title: "Use Lobster Drift's Keyring", subtitle: "Lobster Drift keeps your saved passwords (browsers, email, online accounts, Wi-Fi apps) in its own keyring instead of gnome-keyring: Argon2id and authenticated encryption, secrets locked in memory. Turning it on copies your passwords over and turns gnome-keyring off; with pam_lobster_keyring installed it also lets the greeter unlock it at login and keeps it on your login password when you change that (/etc/pam.d/greetd and passwd, one admin prompt). Turning it off brings gnome-keyring back and can copy them back. Never used while another keyring (KeePassXC, KWallet) provides the service.", visible: always,
+            control: Switch(|c| c.lobster_keyring, |c, v| c.lobster_keyring = v) },
+        Row { tab: 18, title: "Apps With Keyring Access", subtitle: "An app reads the passwords it saved itself; for any other it asks you first, once, and keeps your answer. See the answers and forget one.", visible: |c| c.lobster_keyring,
+            control: Buttons(&[("Apps\u{2026}", Action::KeyringAccess, ButtonKind::Primary)]) },
+        Row { tab: 18, title: "Keyring Prompts", subtitle: "Ask for the keyring password (gnome-keyring) in a Lobster Drift card. Replaces gcr-prompter; restart Lobster Drift after turning it off.", visible: always,
+            control: Switch(|c| c.keyring_prompter_enabled, |c, v| c.keyring_prompter_enabled = v) },
+        heading(18, "Updates"),
+        Row { tab: 18, title: "New Lobster Drift Releases", subtitle: "Asks GitHub every 6 hours for Lobster Drift's latest release and notifies you once about each newer one. Clicking the notification opens the release page; updating is up to you.", visible: always,
+            control: Switch(|c| c.release_notifications, |c, v| c.release_notifications = v) },
+        Row { tab: 18, title: "Update Notifications", subtitle: "Checks for package updates when Lobster Drift starts (checkupdates, and yay or paru for the AUR). Without updates it keeps checking now and then; once it has told you, it waits until the updates are installed or Lobster Drift restarts. The bar's Updates module shows the count.", visible: always,
+            control: Switch(|c| c.update_notifications, |c, v| c.update_notifications = v) },
+        Row { tab: 18, title: "Updates Tray Icon", subtitle: "A tray icon while updates are available: Update Now and Check Again.", visible: always,
+            control: Switch(|c| c.updates_tray, |c, v| c.updates_tray = v) },
+        Row { tab: 18, title: "Check Every", subtitle: "Hours between checks while no updates are waiting.", visible: always,
+            control: Combo { options: |_| crate::settings::opts(&[("Hour", "1"), ("3 hours", "3"), ("6 hours", "6"), ("12 hours", "12"), ("Day", "24")]), get: |c| c.bar.updates_interval_hours.to_string(), set: |c, v| c.bar.updates_interval_hours = v.parse().unwrap_or(3), fonts: false } },
+        Row { tab: 18, title: "Update Command", subtitle: "Run in a terminal by Update (empty: yay, paru or sudo pacman -Syu).", visible: always,
+            control: Text { get: |c| c.bar.updates_command.clone(), set: |c, v| { c.bar.updates_command = v.trim().to_string(); true }, placeholder: "yay", browse: false } },
+        heading(18, "Window Switcher"),
+        Row { tab: 18, title: "Window Switcher", subtitle: "Alt+Tab shows your windows with previews, most recent first; let go of Alt to switch. Turning it on checks whether your compositor already uses Alt+Tab.", visible: always,
+            control: Switch(|c| c.window_switcher, |c, v| { c.window_switcher = v; switcher_check(v); }) },
+        Row { tab: 18, title: SWITCHER_ROW, subtitle: "", visible: |c| c.window_switcher && !SWITCHER_STATUS.lock().unwrap().is_empty(),
+            control: Note },
+        heading(18, "Battery"),
+        Row { tab: 18, title: "Low Battery Warnings", subtitle: "On a laptop: a notification at 20 %, 10 % and 5 % while running on battery.", visible: always,
+            control: Switch(|c| c.battery_warnings, |c, v| c.battery_warnings = v) },
+        Row { tab: 18, title: "Power Saver When Low", subtitle: "Switch to the power-saver profile at the first warning; the previous profile comes back when you plug in.", visible: |c| c.battery_warnings,
+            control: Switch(|c| c.battery_auto_saver, |c, v| c.battery_auto_saver = v) },
+        Row { tab: 18, title: "Charge Limit", subtitle: "Stop charging before the battery is full, so it wears out more slowly when the laptop stays plugged in. Changing it may ask for your password.", visible: |_| *CHARGE_LIMIT,
+            control: Combo { options: |_| crate::settings::opts(&[("Off", "0"), ("60 %", "60"), ("70 %", "70"), ("80 %", "80"), ("90 %", "90")]), get: |c| c.battery_charge_limit.to_string(), set: |c, v| c.battery_charge_limit = v.parse().unwrap_or(0), fonts: false } },
+        heading(18, "Setup Guide"),
+        Row { tab: 18, title: "Setup Guide", subtitle: "The tour shown after installing: the main features with an option to turn each on.", visible: always,
+            control: Buttons(&[("Open Setup Guide", Action::RunGuide, ButtonKind::Outline)]) },
+        heading(18, "Compositor"),
+        Row { tab: 18, title: "Shortcuts and Window Rules", subtitle: "Change your compositor's key bindings and window rules (MangoWM, niri or Hyprland). Lobster Drift edits the config files in place and keeps a .lobster-bak copy of each.", visible: always,
+            control: Buttons(&[("Shortcuts\u{2026}", Action::EditShortcuts, ButtonKind::Outline), ("Window Rules\u{2026}", Action::EditRules, ButtonKind::Outline)]) },
+        heading(18, "Backup"),
+        Row { tab: 18, title: "Earlier Settings", subtitle: "Before the first change each time Settings is used, Lobster Drift keeps a copy of your settings (the last 20). Pick one to go back to it; Undo brings the present ones back.", visible: always,
+            control: Combo { options: |_| history_options(), get: |_| String::new(), set: |c, v| {
+                if let Some(old) = (!v.is_empty()).then(|| lobster_common::config_history::load(std::path::Path::new(v))).flatten() {
+                    *c = old;
+                }
+            }, fonts: false } },
         heading(18, "Removable Drives"),
         Row { tab: 18, title: "Drive Notifications", subtitle: "Announce USB drives and SD cards as they are plugged in, with Open and Eject. Replaces udiskie.", visible: always,
             control: Switch(|c| c.drives_enabled, |c, v| c.drives_enabled = v) },
