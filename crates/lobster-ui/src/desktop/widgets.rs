@@ -119,6 +119,7 @@ pub fn draw_clock(cr: *mut Cairo, w: f64, h: f64, p: &WidgetPosition, look: &Loo
         Face::Stacked => clock_faces::draw_stacked(cr, w, h, p, look, now),
         Face::Tiles => clock_faces::draw_tiles(cr, w, h, p, look, now),
         Face::Outline => clock_faces::draw_outline(cr, w, h, p, look, now),
+        Face::Aurora => clock_faces::draw_aurora(cr, w, h, p, look, now),
     }
 }
 
