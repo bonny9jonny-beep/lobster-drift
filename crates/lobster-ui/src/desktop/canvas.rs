@@ -203,6 +203,26 @@ fn style<'a>(look: &'a Look, px: f64, bold: bool, color: Rgba) -> TextStyle<'a> 
     TextStyle { family: &look.family, px, bold, color }
 }
 
+fn window_text<'a>(app_id: &'a str, title: &'a str) -> &'a str {
+    if app_id.is_empty() { title } else { app_id }
+}
+
+fn draw_window_label(cr: *mut Cairo, r: (f64, f64, f64, f64), text: &str, look: &Look, color: Rgba) {
+    let (x, y, w, h) = r;
+    if w < 36.0 || h < 14.0 || text.is_empty() {
+        return;
+    }
+    unsafe {
+        cairo_save(cr);
+        cairo_rectangle(cr, x, y, w, h);
+        cairo_clip(cr);
+    }
+    draw_in_box(cr, text, &style(look, 8.0, true, color), x, y, w, h, Align::Center);
+    unsafe {
+        cairo_restore(cr);
+    }
+}
+
 /// Length along the bar of the canvas module (0 when driftwm is not running).
 pub fn module_len(cr: *mut Cairo, st: Option<&State>, look: &Look, thickness: f64, vertical: bool) -> f64 {
     let Some(st) = st else { return 0.0 };
@@ -272,9 +292,12 @@ fn draw_map(cr: *mut Cairo, r: Rect, look: &Look, st: &State) {
                 fill_rounded_rect(cr, x, y, w, h, 2.0, (c.0, c.1, c.2, if active { 0.10 } else { 0.04 }));
                 stroke_rounded_rect(cr, x, y, w, h, 2.0, c, if active { 1.5 } else { 1.0 });
             }
-            Item::Fullscreen { cx, cy, w, h, .. } => {
+            Item::Fullscreen { id, cx, cy, w, h, .. } => {
                 let Some((x, y, w, h)) = to_px(cx, cy, w, h) else { continue };
                 fill_rounded_rect(cr, x, y, w, h, 2.0, (accent.0, accent.1, accent.2, 0.35));
+                if let Some(window) = st.fullscreen.iter().find(|window| window.id == id) {
+                    draw_window_label(cr, (x, y, w, h), window_text(&window.app_id, &window.title), look, look.background);
+                }
             }
             Item::Layer { cx, cy, w, h } => {
                 let Some((x, y, w, h)) = to_px(cx, cy, w, h) else { continue };
@@ -285,7 +308,7 @@ fn draw_map(cr: *mut Cairo, r: Rect, look: &Look, st: &State) {
     }
     for it in items(st) {
         match it {
-            Item::Window { cx, cy, w, h, focused, widget, suspended, .. } => {
+            Item::Window { id, cx, cy, w, h, focused, widget, suspended, .. } => {
                 let Some((x, y, w, h)) = to_px(cx, cy, w, h) else { continue };
                 if widget {
                     stroke_rounded_rect(cr, x, y, w, h, 1.0, faint, 1.0);
@@ -296,10 +319,19 @@ fn draw_map(cr: *mut Cairo, r: Rect, look: &Look, st: &State) {
                 } else {
                     fill_rounded_rect(cr, x, y, w, h, 1.5, (fg.0, fg.1, fg.2, 0.45));
                 }
+                if !widget && !suspended {
+                    if let Some(window) = st.windows.iter().find(|window| window.id == id) {
+                        let color = if focused { look.background } else { look.card };
+                        draw_window_label(cr, (x, y, w, h), window_text(&window.app_id, &window.title), look, color);
+                    }
+                }
             }
-            Item::Pinned { cx, cy, w, h, .. } => {
+            Item::Pinned { id, cx, cy, w, h, .. } => {
                 let Some((x, y, w, h)) = to_px(cx, cy, w, h) else { continue };
                 stroke_rounded_rect(cr, x, y, w, h, 1.5, look.secondary, 1.5);
+                if let Some(window) = st.pinned.iter().find(|window| window.id == id) {
+                    draw_window_label(cr, (x, y, w, h), window_text(&window.app_id, &window.title), look, look.fg);
+                }
             }
             _ => {}
         }

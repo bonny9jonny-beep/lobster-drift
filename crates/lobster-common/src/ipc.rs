@@ -147,6 +147,9 @@ pub enum IpcCommand {
     #[serde(rename = "desktopedit")]
     DesktopEdit(DesktopEditAction),
 
+    #[serde(rename = "canvas")]
+    Canvas(CanvasAction),
+
     #[serde(rename = "keybinds")]
     Keybinds(KeybindsAction),
 
@@ -638,6 +641,12 @@ pub fn settings_tab(arg: &str) -> Option<usize> {
 
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(rename_all = "snake_case")]
+pub enum CanvasAction {
+    Arrange,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[serde(rename_all = "snake_case")]
 pub enum DesktopEditAction {
     Toggle,
     Open,
@@ -775,6 +784,11 @@ mod tests {
         let kb_str = serde_json::to_string(&kb_cmd).unwrap();
         let kb_deser: IpcCommand = serde_json::from_str(&kb_str).unwrap();
         assert_eq!(kb_cmd, kb_deser);
+
+        let canvas_cmd = IpcCommand::Canvas(CanvasAction::Arrange);
+        let canvas_str = serde_json::to_string(&canvas_cmd).unwrap();
+        let canvas_deser: IpcCommand = serde_json::from_str(&canvas_str).unwrap();
+        assert_eq!(canvas_cmd, canvas_deser);
     }
 
     #[test]

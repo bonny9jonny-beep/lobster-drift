@@ -65,9 +65,23 @@ driftwm msg action reload-config
 | Рамка viewport | Экран активного выхода; тонкие рамки — остальные выходы. |
 | Закреплённые окна | Контур в области экрана, где окно закреплено. Положение пересчитывается через масштаб выхода. |
 | Полноэкранное окно | Заливка viewport выхода; клик по ней фокусирует окно. |
+| Window label | `app_id` (or the title when `app_id` is empty) inside the rectangle when the minimap has enough room; clicking still focuses the window. |
 
 Миникарта масштабирует всё, что видно на холсте, так что при одном окне она показывает окно
 крупно, а при многих — весь холст с отступом.
+
+## Arranging windows
+
+`lobster-ctl canvas arrange` lays out normal driftwm windows in a grid around the active output:
+normal windows do not overlap each other and have a gap between them. Widgets, suspended windows, `pinned` windows
+and fullscreen windows are left alone; window sizes are not changed. The command moves windows only
+when invoked explicitly and then returns the camera to the active output.
+
+Add a binding to `~/.config/driftwm/config.toml` if you want a shortcut:
+
+```toml
+"mod+alt+t" = "spawn lobster-ctl canvas arrange"
+```
 
 ## Alt+Tab
 

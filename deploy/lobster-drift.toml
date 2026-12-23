@@ -61,6 +61,9 @@ type = "none"
 # "alt+tab" = "spawn lobster-ctl switcher next"
 # "alt+shift+tab" = "spawn lobster-ctl switcher prev"
 
+# ── Optional: arrange driftwm windows without overlaps ─────────────────────────
+# "mod+alt+t" = "spawn lobster-ctl canvas arrange"
+
 # ── Lobster Drift desktop widgets (clock, calendar, media, ...) ──────────────────
 # They are driftwm windows with app ids `lobster-widget-*`. Lobster Drift pins each one to the screen at
 # start-up (so it stays put while you pan) and moves it with `driftwm msg pin` / `move` when you

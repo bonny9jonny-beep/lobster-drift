@@ -898,6 +898,11 @@ fn handle_client(mut stream: UnixStream, state: Arc<Mutex<DaemonState>>) {
                 Ok(_) => IpcResponse::Ok(None),
                 Err(e) => IpcResponse::Error(e),
             },
+            Ok(IpcCommand::Canvas(CanvasAction::Arrange)) => match lobster_common::driftwm::arrange_windows() {
+                Ok(n) if n == 0 => IpcResponse::Ok(Some("no windows to arrange".to_string())),
+                Ok(n) => IpcResponse::Ok(Some(format!("arranged {n} windows"))),
+                Err(e) => IpcResponse::Error(e),
+            },
             Ok(IpcCommand::Timer(action)) => {
                 let t = timer_action(action);
                 IpcResponse::Ok(serde_json::to_string(&t).ok())
