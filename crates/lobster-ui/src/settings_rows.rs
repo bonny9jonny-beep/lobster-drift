@@ -3,9 +3,6 @@
 //! Each `rows_tabN()` returns the [`Row`]s for one Settings tab. The main [`rows()`]
 //! concatenates them in tab order.
 
-use lobster_common::Config;
-
-use crate::desktop::bar;
 use crate::desktop::clock_faces::Face;
 use crate::desktop::layout::WidgetId;
 use crate::desktop::styles;
@@ -18,7 +15,7 @@ use crate::settings::{
     shortcut_pills_get, shortcut_pills_set, shown_theme, sound_options, valid_hhmm, valid_time,
     widget_has_font, widget_searching, widget_shown, Action, Control, Row, WIDGET_ORDER,
     WIDGET_SEL, WIDGETS_TAB, DEPTH_STATUS_ROW, VIDEO_WALLPAPER_ROW, WALLPAPER_DAEMON_ROW,
-    NOTIFICATION_SOUND_ROW, THEME_FILTER_NOTE, opts,
+    NOTIFICATION_SOUND_ROW, THEME_FILTER_NOTE,
 };
 use std::sync::atomic::Ordering::Relaxed;
 

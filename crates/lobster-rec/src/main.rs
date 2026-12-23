@@ -16,19 +16,27 @@ mod encode;
 
 #[cfg(feature = "ffmpeg")]
 use ffmpeg_next::format::Pixel;
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 use lobster_common::capture::{RecordJob, RecordTarget};
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 use std::time::{Duration, Instant};
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 use wayland_client::protocol::wl_shm;
 
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 pub(crate) static STOP: AtomicBool = AtomicBool::new(false);
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 /// Replay buffer: save what is in memory.
 static SAVE: AtomicBool = AtomicBool::new(false);
 
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 extern "C" fn on_signal(_: libc::c_int) {
     STOP.store(true, Ordering::SeqCst);
 }
 
+#[cfg(all(feature = "pipewire", feature = "ffmpeg"))]
 extern "C" fn on_save(_: libc::c_int) {
     SAVE.store(true, Ordering::SeqCst);
 }
