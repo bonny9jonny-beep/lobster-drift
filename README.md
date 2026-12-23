@@ -7,7 +7,7 @@
 
 # Lobster Drift
 
-> A native Rust Wayland desktop shell for **MangoWM**, with config snippets for **Niri** and **Hyprland**.
+> A native Rust Wayland desktop shell for **driftwm**, with a ready config snippet (`deploy/lobster-drift.toml`).
 
 Launcher, search, notification center, bar, dock, desktop widgets, lock screen, greeter and more in one shell.
 It draws with cairo/pango straight into Wayland layer surfaces, runs one resident UI process and sits at 0% CPU
@@ -58,9 +58,11 @@ git clone https://github.com/bonny9jonny-beep/lobster-drift.git && cd lobster-dr
 systemctl --user enable --now lobsterd
 ```
 
-Then include your compositor's snippet from `deploy/` (`lobster-mango.conf`, `lobster-niri.kdl` or
-`lobster-hyprland.lua`). The prebuilt archive, requirements, checksums, uninstalling, the greeter and the Firefox
-extension are in [docs/INSTALL.md](docs/INSTALL.md).
+Then include the driftwm snippet from `deploy/` (`lobster-drift.toml`): copy it to
+`~/.config/driftwm/config.toml` and add the `lobster-ctl` bindings. The setup guide for driftwm (canvas badge,
+mini-map, Alt+Tab via IPC) is in [README-DRIFTWM.md](README-DRIFTWM.md) and [docs/driftwm.md](docs/driftwm.md).
+The prebuilt archive, requirements, checksums, uninstalling, the greeter and the Firefox extension are in
+[docs/INSTALL.md](docs/INSTALL.md).
 
 ## Use
 
