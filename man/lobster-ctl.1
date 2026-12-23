@@ -148,6 +148,11 @@ to Alt+Shift+Tab; releasing Alt picks the selected window.
 opens it without moving the selection. Default:
 .BR next .
 .TP
+.B canvas \fR[\fBarrange\fR]
+Arrange normal driftwm canvas windows in a non-overlapping grid around the active output.
+Widgets, suspended, pinned and fullscreen windows are left unchanged; window sizes are not resized.
+The command moves windows only when invoked.
+.TP
 .B colorpicker \fR[\fBtoggle\fR|\fBpick\fR|\fBopen\fR|\fBclose\fR]
 The colour picker. The picked colour is copied to the clipboard.
 .TP

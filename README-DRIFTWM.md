@@ -9,7 +9,8 @@
   изменения (с опросом как запасным вариантом), команды `Camera` и `Focus`.
 - `crates/lobster-common/src/alt_tab.rs` — композитор `DriftWm`: определение, конфиг, конфликты Alt+Tab.
 - `crates/lobster-ui/src/desktop/canvas.rs` — бейдж координат/масштаба и миникарта холста в баре
-  (модуль `canvas`).
+  (модуль `canvas`), с подписями окон там, где хватает места.
+- `lobster-ctl canvas arrange` расставляет обычные окна в сетку без наложений по явной команде.
 - Переключатель Alt+Tab Lobster Drift фокусирует окна через IPC driftwm.
 - Шпаргалка хоткеев читает биндинги driftwm (дефолты из `/etc/driftwm/config.reference.toml`).
 - `deploy/lobster-drift.toml` — шаблон конфига driftwm с биндингами `lobster-ctl`.

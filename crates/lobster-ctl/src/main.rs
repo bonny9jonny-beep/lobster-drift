@@ -28,6 +28,7 @@ Targets & Commands:
   timer [start <5m|90s|1h30m>|add <1m>|pause|resume|cancel|status]
   stopwatch [toggle|reset]
   switcher [next|prev|show|close]   window switcher (bind next/prev to Alt+Tab / Alt+Shift+Tab)
+  canvas arrange                    arrange driftwm windows in a non-overlapping grid
   gamemode [on|off]                 silent, performance profile, no animations or blur
   osd volume [+<step>%|-<step>%|mute|<value>]
   osd brightness [+<step>%|-<step>%|<value>]
@@ -201,6 +202,10 @@ fn parse_command(args: &[String]) -> Result<IpcCommand, String> {
         "download" | "downloads" => parse_download(&args[1..]),
         "notes" => Ok(IpcCommand::Notes(args.get(1).cloned().unwrap_or_else(|| "toggle".into()))),
         "switcher" => Ok(IpcCommand::Switcher(args.get(1).cloned().unwrap_or_else(|| "next".into()))),
+        "canvas" => match args.get(1).map(String::as_str) {
+            Some("arrange") => Ok(IpcCommand::Canvas(CanvasAction::Arrange)),
+            _ => Err("usage: lobster-ctl canvas arrange".to_string()),
+        },
         "gamemode" | "game-mode" => Ok(IpcCommand::GameMode(on_off(args.get(1)))),
         "calendar" => match args.get(1).map(String::as_str) {
             Some("refresh") => Ok(IpcCommand::CalendarRefresh),

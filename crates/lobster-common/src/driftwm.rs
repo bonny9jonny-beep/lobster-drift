@@ -168,6 +168,62 @@ pub fn move_window(id: u64, x: i32, y: i32) -> Result<(), String> {
     request(&format!("{{\"Move\":{{\"window\":{id},\"to\":[{x},{y}]}}}}")).map(|_| ())
 }
 
+pub const ARRANGE_GAP: f64 = 32.0;
+
+pub fn plan_arrangement(st: &State) -> Option<Vec<(u64, i32, i32)>> {
+    let out = st.active_output()?;
+    let mut windows: Vec<&Window> = st
+        .windows
+        .iter()
+        .filter(|w| !w.is_widget && !w.suspended && w.size[0] > 0.0 && w.size[1] > 0.0)
+        .collect();
+    windows.sort_by_key(|w| w.id);
+    if windows.is_empty() {
+        return Some(Vec::new());
+    }
+    let zoom = if out.zoom > 0.0 { out.zoom } else { 1.0 };
+    let viewport_w = (out.size[0] / zoom).max(1.0);
+    let max_w = windows.iter().map(|w| w.size[0]).fold(0.0, f64::max);
+    let max_h = windows.iter().map(|w| w.size[1]).fold(0.0, f64::max);
+    let gap = (ARRANGE_GAP / zoom).max(4.0);
+    let cell_w = max_w + gap;
+    let cell_h = max_h + gap;
+    let columns = (((viewport_w + gap) / cell_w).floor().max(1.0) as usize).min(windows.len()).max(1);
+    let rows = (windows.len() + columns - 1) / columns;
+    let grid_w = columns as f64 * max_w + (columns - 1) as f64 * gap;
+    let grid_h = rows as f64 * max_h + (rows - 1) as f64 * gap;
+    let left = out.camera[0] - grid_w / 2.0;
+    let top = out.camera[1] + grid_h / 2.0;
+    Some(
+        windows
+            .into_iter()
+            .enumerate()
+            .map(|(i, w)| {
+                let row = i / columns;
+                let col = i % columns;
+                let x = left + col as f64 * cell_w + max_w / 2.0;
+                let y = top - row as f64 * cell_h - max_h / 2.0;
+                (w.id, x.round() as i32, y.round() as i32)
+            })
+            .collect(),
+    )
+}
+
+pub fn arrange_windows() -> Result<usize, String> {
+    let st = state().ok_or_else(|| "no driftwm state".to_string())?;
+    let moves = plan_arrangement(&st).ok_or_else(|| "no active output".to_string())?;
+    if moves.is_empty() {
+        return Ok(0);
+    }
+    for (id, x, y) in &moves {
+        move_window(*id, *x, *y).map_err(|e| format!("window {id}: {e}"))?;
+    }
+    if let Some(out) = st.active_output() {
+        set_camera(out.camera[0], out.camera[1])?;
+    }
+    Ok(moves.len())
+}
+
 /// App id prefix of Lobster Drift's desktop widgets when they are driftwm windows. Such windows are not
 /// listed in Alt+Tab, the window list or the dock.
 pub const WIDGET_APP_ID_PREFIX: &str = "lobster-widget";
@@ -400,6 +456,49 @@ mod tests {
         let mv = format!("{{\"Move\":{{\"window\":{},\"to\":[{},{}]}}}}", 7, -40, 120);
         let v: Value = serde_json::from_str(&mv).unwrap();
         assert_eq!(v["Move"]["to"], serde_json::json!([-40, 120]));
+    }
+
+    #[test]
+    fn arrangement_uses_separate_grid_cells() {
+        let st = State {
+            windows: vec![
+                Window { id: 2, position: [0.0, 0.0], size: [300.0, 150.0], ..Default::default() },
+                Window { id: 1, position: [0.0, 0.0], size: [200.0, 100.0], ..Default::default() },
+                Window { id: 3, is_widget: true, position: [0.0, 0.0], size: [100.0, 100.0], ..Default::default() },
+            ],
+            outputs: vec![Output {
+                name: "DP-1".into(),
+                camera: [0.0, 0.0],
+                zoom: 1.0,
+                size: [1000.0, 800.0],
+                active: true,
+            }],
+            ..Default::default()
+        };
+        assert_eq!(plan_arrangement(&st), Some(vec![(1, -166, 0), (2, 166, 0)]));
+    }
+
+    #[test]
+    fn arrangement_stacks_windows_that_do_not_fit_side_by_side() {
+        let st = State {
+            windows: vec![
+                Window { id: 1, size: [900.0, 700.0], ..Default::default() },
+                Window { id: 2, size: [900.0, 700.0], ..Default::default() },
+            ],
+            outputs: vec![Output {
+                name: "DP-1".into(),
+                camera: [0.0, 0.0],
+                zoom: 1.0,
+                size: [1000.0, 800.0],
+                active: true,
+            }],
+            ..Default::default()
+        };
+        let moves = plan_arrangement(&st).unwrap();
+        assert_eq!(moves.len(), 2);
+        assert_eq!(moves[0].1, moves[1].1);
+        assert!(moves[0].2 > moves[1].2);
+        assert!(moves[0].2 - moves[1].2 >= 700);
     }
 
     #[test]
