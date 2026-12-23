@@ -18,6 +18,9 @@ systemctl --user enable --now lobsterd
 ./deploy/install.sh --full
 ```
 
+> **Note:** Video wallpapers, screen recording and screen sharing require `pipewire` and `ffmpeg`.
+> Install them with your package manager (e.g. `sudo pacman -S pipewire ffmpeg`) or use `--full`.
+
 **Build without heavy dependencies:**
 
 ```bash

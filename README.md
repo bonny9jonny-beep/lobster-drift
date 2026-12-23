@@ -55,6 +55,9 @@ systemctl --user enable --now lobsterd
 ./deploy/install.sh --full   # includes recording, video wallpaper, phone sync
 ```
 
+> **Note:** Video wallpapers and screen recording require `pipewire` and `ffmpeg`.
+> Install them with your package manager (e.g. `sudo pacman -S pipewire ffmpeg`) or use `--full`.
+
 **Arch Linux (pacman package):**
 
 ```bash
