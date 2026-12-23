@@ -2,6 +2,28 @@
 
 Short version in the [README](../README.md#install). Everything else is here.
 
+## Quick Start
+
+**Minimal install** (core components only, no pipewire/ffmpeg):
+
+```bash
+git clone https://github.com/bonny9jonny-beep/lobster-drift.git && cd lobster-drift
+./deploy/install.sh
+systemctl --user enable --now lobsterd
+```
+
+**Full install** (all components including recording, video wallpaper, phone sync):
+
+```bash
+./deploy/install.sh --full
+```
+
+**Build without heavy dependencies:**
+
+```bash
+cargo build --release --no-default-features
+```
+
 ## Requirements
 
 - **Rust** 1.88 or newer.

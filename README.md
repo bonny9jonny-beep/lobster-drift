@@ -41,6 +41,20 @@ when idle.
 
 ## Install
 
+**Quick start (minimal install):**
+
+```bash
+git clone https://github.com/bonny9jonny-beep/lobster-drift.git && cd lobster-drift
+./deploy/install.sh          # minimal: core components only
+systemctl --user enable --now lobsterd
+```
+
+**Full install (all components):**
+
+```bash
+./deploy/install.sh --full   # includes recording, video wallpaper, phone sync
+```
+
 **Arch Linux (pacman package):**
 
 ```bash
@@ -50,12 +64,16 @@ sudo pacman -U lobster-shell-$VER-1-x86_64.pkg.tar.zst
 lobster-setup          # once, as your user
 ```
 
-**Any distribution (from source):**
+### Build options
+
+Heavy dependencies (pipewire, ffmpeg) are optional via cargo features:
 
 ```bash
-git clone https://github.com/bonny9jonny-beep/lobster-drift.git && cd lobster-drift
-./deploy/install.sh
-systemctl --user enable --now lobsterd
+# Build without pipewire/ffmpeg (lighter dependencies)
+cargo build --release --no-default-features
+
+# Build with specific features
+cargo build --release --features pipewire,ffmpeg
 ```
 
 Then include the driftwm snippet from `deploy/` (`lobster-drift.toml`): copy it to
