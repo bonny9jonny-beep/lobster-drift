@@ -1,0 +1,12 @@
+[package]
+name = "video-loop"
+version = "1.0.0"
+author = "Lobster Drift"
+description = "A looping video wallpaper, decoded by lobster-video in its own process (like mpvpaper)"
+
+[background]
+kind = "video"
+file = "assets/loop.mp4"
+
+[limits]
+fps = 30

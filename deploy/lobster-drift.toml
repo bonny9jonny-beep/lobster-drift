@@ -1,0 +1,70 @@
+# Lobster Drift (Rust) — driftwm configuration
+#
+# driftwm reads ONE file, ~/.config/driftwm/config.toml, and a partial file is merged over its
+# built-in defaults. So either copy this file there (when you have no config yet):
+#     mkdir -p ~/.config/driftwm && cp deploy/lobster-drift.toml ~/.config/driftwm/config.toml
+# or paste the [keybindings] lines below into your existing config.toml (one table, no
+# duplicate [keybindings] headers).
+#
+# lobsterd is not started from here: deploy/lobsterd.service is WantedBy=graphical-session.target,
+# which driftwm.service pulls in, so it starts with the session. Enable it once:
+#     systemctl --user enable --now lobsterd
+#
+# Check the file with:  driftwm --check-config
+# Reload after editing: driftwm msg action reload-config
+#
+# The Alt+Tab key stays with driftwm's own window cycling by default (MRU, hold-to-commit).
+# To use Lobster Drift's switcher instead, see the commented line in [keybindings] below.
+
+# driftwm draws its own dot-grid background behind everything, which hides any wallpaper on the
+# background layer (Lobster Drift's, or a pack from `lobster-wallpaper present`). "none" turns it off.
+[background]
+type = "none"
+
+# Lobster Drift's bindings below replace these driftwm defaults:
+#   Print, shift+Print      driftwm: grim screenshots      Lobster Drift: its own screenshot overlay
+#   XF86Audio* volume       driftwm: wpctl                  Lobster Drift: volume OSD (lobster-ctl osd)
+#   XF86MonBrightness*      driftwm: brightnessctl          Lobster Drift: brightness OSD (lobster-ctl osd)
+# Remove a line to get the driftwm default back.
+
+[keybindings]
+# ── Shell overlays ───────────────────────────────────────────────────────
+"mod+space" = "spawn lobster-ctl launcher toggle"
+"mod+shift+space" = "spawn lobster-ctl search toggle"
+"mod+alt+w" = "spawn lobster-ctl wallpaper toggle"
+"mod+alt+v" = "spawn lobster-ctl clipboard toggle"
+"mod+alt+e" = "spawn lobster-ctl emoji toggle"
+"mod+alt+c" = "spawn lobster-ctl colorpicker toggle"
+"mod+alt+n" = "spawn lobster-ctl notif toggle"
+"mod+alt+comma" = "spawn lobster-ctl settings toggle"
+"mod+alt+p" = "spawn lobster-ctl power toggle"
+"mod+alt+slash" = "spawn lobster-ctl keybinds toggle"
+"mod+alt+Delete" = "spawn lobster-ctl lock lock"
+
+# ── Screenshots and recording (again = stop) ─────────────────────────────
+"Print" = "spawn lobster-ctl screenshot toggle"
+"shift+Print" = "spawn lobster-ctl screenshot screen"
+"mod+shift+r" = "spawn lobster-ctl screenshot record"
+
+# ── Hardware OSD ─────────────────────────────────────────────────────────
+"XF86AudioRaiseVolume" = "spawn lobster-ctl osd volume +5"
+"XF86AudioLowerVolume" = "spawn lobster-ctl osd volume -5"
+"XF86MonBrightnessUp" = "spawn lobster-ctl osd brightness +5"
+"XF86MonBrightnessDown" = "spawn lobster-ctl osd brightness -5"
+
+# ── Optional: Lobster Drift's Alt+Tab switcher on another key ────────────────────
+# (`spawn`, not `exec`: it keeps a fullscreen window fullscreen.)
+# "mod+tab" = "spawn lobster-ctl switcher next"
+# "mod+shift+tab" = "spawn lobster-ctl switcher prev"
+#
+# To make Lobster Drift's switcher the Alt+Tab key, bind it and unbind driftwm's own:
+# "alt+tab" = "spawn lobster-ctl switcher next"
+# "alt+shift+tab" = "spawn lobster-ctl switcher prev"
+
+# ── Lobster Drift desktop widgets (clock, calendar, media, ...) ──────────────────
+# They are driftwm windows with app ids `lobster-widget-*`. Lobster Drift pins each one to the screen at
+# start-up (so it stays put while you pan) and moves it with `driftwm msg pin` / `move` when you
+# change its mode. `widget = true` keeps them below normal windows and out of Alt-Tab.
+[[window_rules]]
+app_id = "lobster-widget*"
+widget = true

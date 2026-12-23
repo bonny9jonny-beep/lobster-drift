@@ -1,0 +1,6 @@
+# lobster-ui owns this name while it runs. Activation never starts Lobster Drift: lobsterd runs only when its user
+# unit is enabled (or started by hand), so disabling lobsterd keeps it off. Without Lobster Drift the portal
+# falls back to the other backends listed in mango-portals.conf.
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.lobster
+Exec=/bin/false

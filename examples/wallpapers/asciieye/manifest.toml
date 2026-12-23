@@ -1,0 +1,23 @@
+[package]
+name = "asciieye"
+version = "1.0.0"
+author = "Lobster Drift"
+description = "Procedural gothic ASCII eye that tracks the pointer, blinks and glitches. MIT licence, see LICENSE.asciieye."
+
+[background]
+color = "#030305"
+
+[assets]
+font = "assets/DejaVuSansMono.ttf"
+
+[settings]
+theme = "blood"       # blood, emerald, ice, ash
+pattern = 0           # 0 rays, 1 rings, 2 squiggles, 3 craters, 4 spiral, 5 cells, 6 cracks, 7 waves, 8 stipple, 9 vortex
+rows = 56             # grid rows; columns follow the screen aspect (more rows = finer, slower)
+glitch = true         # the ink glitch when the pointer moves fast
+grain = 1.0           # paper grain, 0 = none
+vignette = 0.25
+
+[limits]
+fps = 30
+frame_budget_ms = 80

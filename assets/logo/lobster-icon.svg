@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 136" width="136" height="136">
+
+<polyline points="62.00,46.00 46.00,16.00" fill="none" stroke="#e8553f" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="74.00,46.00 90.00,16.00" fill="none" stroke="#e8553f" stroke-width="2.20" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="56.00,110.00 80.00,110.00 88.00,124.00 68.00,132.00 48.00,124.00" fill="#b5321f"/>
+<ellipse cx="68.00" cy="92.00" rx="14.00" ry="12.00" fill="#d03f2b"/>
+<ellipse cx="68.00" cy="104.00" rx="12.00" ry="9.00" fill="#c23a28"/>
+<ellipse cx="68.00" cy="70.00" rx="19.00" ry="26.00" fill="#e04a33"/>
+<ellipse cx="68.00" cy="52.00" rx="15.00" ry="12.00" fill="#e04a33"/>
+<polyline points="52.00,64.00 36.00,60.00 28.00,68.00" fill="none" stroke="#b5321f" stroke-width="2.50" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="84.00,64.00 100.00,60.00 108.00,68.00" fill="none" stroke="#b5321f" stroke-width="2.50" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="51.00,78.00 34.00,78.00 26.00,86.00" fill="none" stroke="#b5321f" stroke-width="2.50" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="85.00,78.00 102.00,78.00 110.00,86.00" fill="none" stroke="#b5321f" stroke-width="2.50" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="52.00,92.00 36.00,96.00 30.00,104.00" fill="none" stroke="#b5321f" stroke-width="2.50" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="84.00,92.00 100.00,96.00 106.00,104.00" fill="none" stroke="#b5321f" stroke-width="2.50" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="53.00,52.00 38.00,38.00 30.00,30.00" fill="none" stroke="#e04a33" stroke-width="6.00" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="83.00,52.00 98.00,38.00 106.00,30.00" fill="none" stroke="#e04a33" stroke-width="6.00" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="28.00,30.00 10.00,26.00 14.00,16.00 30.00,22.00" fill="#e8553f"/>
+<polygon points="28.00,30.00 12.00,40.00 18.00,48.00 34.00,38.00" fill="#e8553f"/>
+<polygon points="108.00,30.00 126.00,26.00 122.00,16.00 106.00,22.00" fill="#e8553f"/>
+<polygon points="108.00,30.00 124.00,40.00 118.00,48.00 102.00,38.00" fill="#e8553f"/>
+<circle cx="60.00" cy="50.00" r="3.20" fill="#111111"/>
+<circle cx="76.00" cy="50.00" r="3.20" fill="#111111"/>
+<circle cx="61.00" cy="49.00" r="1.00" fill="#ffffff"/>
+<circle cx="77.00" cy="49.00" r="1.00" fill="#ffffff"/>
+</svg>

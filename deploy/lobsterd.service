@@ -1,0 +1,22 @@
+[Unit]
+Description=Lobster Drift Desktop Shell Daemon
+Documentation=https://github.com/bonny9jonny-beep/lobster-drift
+PartOf=graphical-session.target
+After=graphical-session.target
+# XDG autostart entries (~/.config/autostart): systemd's generator makes app-*@autostart.service
+# units under this target (it refuses a manual start), which Mango's session target never pulls
+# in. Ordered after lobsterd so autostarted apps find its notification server; restarting lobsterd
+# does not start them again.
+Wants=xdg-desktop-autostart.target
+Before=xdg-desktop-autostart.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/lobsterd
+Restart=always
+RestartSec=1s
+Environment="PATH=%h/.local/bin:/usr/local/bin:/usr/bin"
+PassEnvironment=WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,19 @@
+[package]
+name = "combo"
+version = "1.0.0"
+author = "Lobster Drift"
+description = "A looping background video, a gentle sway, and an ASCII eye with a glow on top"
+
+[background]
+kind = "frames"
+dir = "assets/frames"
+fps = 12
+
+[assets]
+font = "assets/DejaVuSansMono.ttf"
+
+[settings]
+glow = "#7aa2ff"
+
+[limits]
+fps = 30

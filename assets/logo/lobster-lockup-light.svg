@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 320" width="1024" height="320">
+<rect width="1024" height="320" rx="51" fill="#ffffff"/>
+<polyline points="148.53,117.94 117.94,60.59" fill="none" stroke="#e8553f" stroke-width="4.21" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="171.47,117.94 202.06,60.59" fill="none" stroke="#e8553f" stroke-width="4.21" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="137.06,240.29 182.94,240.29 198.24,267.06 160.00,282.35 121.76,267.06" fill="#b5321f"/>
+<ellipse cx="160.00" cy="205.88" rx="26.76" ry="22.94" fill="#d03f2b"/>
+<ellipse cx="160.00" cy="228.82" rx="22.94" ry="17.21" fill="#c23a28"/>
+<ellipse cx="160.00" cy="163.82" rx="36.32" ry="49.71" fill="#e04a33"/>
+<ellipse cx="160.00" cy="129.41" rx="28.68" ry="22.94" fill="#e04a33"/>
+<polyline points="129.41,152.35 98.82,144.71 83.53,160.00" fill="none" stroke="#b5321f" stroke-width="4.78" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="190.59,152.35 221.18,144.71 236.47,160.00" fill="none" stroke="#b5321f" stroke-width="4.78" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="127.50,179.12 95.00,179.12 79.71,194.41" fill="none" stroke="#b5321f" stroke-width="4.78" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="192.50,179.12 225.00,179.12 240.29,194.41" fill="none" stroke="#b5321f" stroke-width="4.78" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="129.41,205.88 98.82,213.53 87.35,228.82" fill="none" stroke="#b5321f" stroke-width="4.78" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="190.59,205.88 221.18,213.53 232.65,228.82" fill="none" stroke="#b5321f" stroke-width="4.78" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="131.32,129.41 102.65,102.65 87.35,87.35" fill="none" stroke="#e04a33" stroke-width="11.47" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="188.68,129.41 217.35,102.65 232.65,87.35" fill="none" stroke="#e04a33" stroke-width="11.47" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="83.53,87.35 49.12,79.71 56.76,60.59 87.35,72.06" fill="#e8553f"/>
+<polygon points="83.53,87.35 52.94,106.47 64.41,121.76 95.00,102.65" fill="#e8553f"/>
+<polygon points="236.47,87.35 270.88,79.71 263.24,60.59 232.65,72.06" fill="#e8553f"/>
+<polygon points="236.47,87.35 267.06,106.47 255.59,121.76 225.00,102.65" fill="#e8553f"/>
+<circle cx="144.71" cy="125.59" r="6.12" fill="#111111"/>
+<circle cx="175.29" cy="125.59" r="6.12" fill="#111111"/>
+<circle cx="146.62" cy="123.68" r="1.91" fill="#ffffff"/>
+<circle cx="177.21" cy="123.68" r="1.91" fill="#ffffff"/>
+<text x="330" y="180" font-family="Baloo 2, sans-serif" font-size="96" font-weight="700" fill="#1a1b26">Lobster Drift</text>
+</svg>

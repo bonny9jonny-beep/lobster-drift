@@ -1,0 +1,29 @@
+post_install() {
+    echo ">>> Lobster Drift is installed. As your user (not root), run once:"
+    echo ">>>     lobster-setup"
+    echo ">>> It starts lobsterd, sets up screen sharing and, if you want, the Lobster Drift login screen."
+    echo ">>> Then add the snippet for your compositor (see /usr/share/doc/lobster-shell/README.md)."
+}
+
+post_upgrade() {
+    echo ">>> Restart Lobster Drift to use the new version:  systemctl --user restart lobsterd"
+}
+
+pre_remove() {
+    echo ">>> pacman removes only the package. Each user's setup (service, portal choice, greeter"
+    echo ">>> config, settings) is removed by 'lobster-setup --uninstall', which also removes this"
+    echo ">>> package and lets you pick which of the programs Lobster Drift used to remove."
+}
+
+post_remove() {
+    # pam_lobster_keyring.so is gone with the package: the lines Lobster Drift added for it in greetd and
+    # passwd go too (gnome-keyring's and anyone else's stay). A missing optional module would
+    # not stop a login, but it would be logged at each one.
+    local f
+    for f in /etc/pam.d/greetd /etc/pam.d/passwd; do
+        if [ -f "$f" ] && grep -q 'pam_lobster_keyring\.so$' "$f"; then
+            sed -i -e '/^# lobster: keyring$/{N;/pam_lobster_keyring\.so$/d}' "$f"
+            echo ">>> Removed Lobster Drift's keyring lines from $f"
+        fi
+    done
+}
