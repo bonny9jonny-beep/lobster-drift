@@ -451,15 +451,10 @@ impl Desktop {
         self.state.windows.on_screen("")
     }
 
-    /// Windows cover every screen (Mango, Hyprland and niri; see `cover`). Starts following the
+    /// Windows cover every screen (driftwm; see `cover`). Starts following the
     /// compositor's window list if nothing has yet.
     pub fn background_covered(&self) -> bool {
-        if lobster_common::alt_tab::Compositor::current() == Some(lobster_common::alt_tab::Compositor::Mango) {
-            windows::watch_clients(self.state.waker.clone());
-            windows::background_covered()
-        } else {
-            cover::desktop_covered(&self.state.waker)
-        }
+        cover::desktop_covered(&self.state.waker)
     }
 
     pub fn config_seq(&self) -> u64 {
@@ -805,14 +800,9 @@ impl Desk {
         Some(FRAME_MS)
     }
 
-    /// Windows cover the desktop on every screen (Mango's window list, else Hyprland's or niri's).
+    /// Windows cover the desktop on every screen (driftwm).
     fn desktop_covered(&self) -> bool {
-        if Some(lobster_common::alt_tab::Compositor::Mango) == lobster_common::alt_tab::Compositor::current() {
-            windows::watch_clients(self.waker.clone());
-            windows::background_covered()
-        } else {
-            cover::desktop_covered(&self.waker)
-        }
+        cover::desktop_covered(&self.waker)
     }
 
     fn has(&self, id: WidgetId) -> bool {

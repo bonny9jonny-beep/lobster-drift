@@ -35,6 +35,7 @@ pub mod sound;
 pub mod theme;
 pub mod video;
 pub mod wallpaper;
+pub mod windows;
 pub mod wlclip;
 
 pub use anim::{AnimationCurve, SpringAnimation};
