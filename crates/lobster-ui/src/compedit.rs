@@ -173,9 +173,6 @@ impl CompEditView {
 
     fn action_hint(&self) -> &'static str {
         match self.comp {
-            Some(Compositor::Mango) => "spawn,firefox   killclient   togglefloating   view,2",
-            Some(Compositor::Niri) => "spawn \"firefox\"   close-window   toggle-window-floating",
-            Some(Compositor::Hyprland) => "firefox   (a command to run)",
             Some(Compositor::DriftWm) => "spawn firefox   close-window",
             None => "",
         }

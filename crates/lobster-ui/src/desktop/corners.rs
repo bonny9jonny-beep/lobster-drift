@@ -62,7 +62,6 @@ impl Corners {
 
 /// Runs a corner action.
 fn run(action: &str) {
-    use lobster_common::alt_tab::Compositor;
     let ctl: &[&str] = match action {
         "launcher" => &["launcher", "toggle"],
         "search" => &["search", "toggle"],
@@ -74,14 +73,8 @@ fn run(action: &str) {
         "settings" => &["settings", "toggle"],
         "calendar" => &["calendar", "toggle"],
         "overview" => {
-            let cmd: &[&str] = match Compositor::current() {
-                Some(Compositor::Mango) => &["mmsg", "dispatch", "toggleoverview"],
-                Some(Compositor::Niri) => &["niri", "msg", "action", "toggle-overview"],
-                Some(Compositor::Hyprland) => &["hyprctl", "dispatch", "hyprexpo:expo", "toggle"],
-                // driftwm's overview is zoom-to-fit over the canvas.
-                Some(Compositor::DriftWm) => &["driftwm", "msg", "action", "zoom-to-fit"],
-                None => return,
-            };
+            // driftwm's overview is zoom-to-fit over the canvas.
+            let cmd: &[&str] = &["driftwm", "msg", "action", "zoom-to-fit"];
             if let Ok(c) = std::process::Command::new(cmd[0]).args(&cmd[1..]).spawn() {
                 crate::reap(c);
             }

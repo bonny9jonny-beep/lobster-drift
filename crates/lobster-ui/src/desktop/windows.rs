@@ -162,6 +162,7 @@ fn read_monitors() {
 
 /// Windows cover every screen, by Mango's account (see `cover::covered`). False where Mango's
 /// window list is not available.
+#[allow(dead_code)]
 pub fn background_covered() -> bool {
     // Worked out once per change of the window list (or of the monitors).
     static LAST: Mutex<Option<(u64, usize, bool)>> = Mutex::new(None);
@@ -178,6 +179,7 @@ pub fn background_covered() -> bool {
     v
 }
 
+#[allow(dead_code)]
 fn screens(monitors: &[Monitor], clients: &[Client]) -> Vec<super::cover::Screen> {
     monitors
         .iter()
