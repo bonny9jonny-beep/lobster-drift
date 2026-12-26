@@ -1,0 +1,34 @@
+[package]
+name = "lobster-ui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["pipewire"]
+pipewire = ["dep:pipewire"]
+
+[dependencies]
+lobster-common = { path = "../lobster-common" }
+lobster-capture = { path = "../lobster-capture" }
+lobster-secret = { path = "../lobster-secret" }
+libc.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+wayland-protocols-wlr.workspace = true
+xkbcommon = { version = "0.8", features = ["wayland"] }
+zbus = "5"
+blocking = "1"
+md5 = "0.7"
+# gnome-keyring prompter secret exchange (keyring_prompter.rs)
+num-bigint = "0.4"
+aes = "0.8"
+cbc = { version = "0.1", features = ["std"] }
+hkdf = "0.12"
+sha2 = "0.10"
+base64 = "0.22"
+getrandom = "0.2"
+# Sound page level meters (meters.rs) - optional
+pipewire = { version = "0.10", features = ["v0_3_34"], optional = true }

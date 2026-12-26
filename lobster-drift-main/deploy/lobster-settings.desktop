@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Lobster Drift Settings
+Comment=Configure the Lobster Drift desktop shell
+Exec=lobster-ctl settings
+Icon=lobster
+Categories=Settings;DesktopSettings;
+Keywords=lobster;shell;settings;preferences;

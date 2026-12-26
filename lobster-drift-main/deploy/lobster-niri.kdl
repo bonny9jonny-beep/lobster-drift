@@ -1,0 +1,31 @@
+// Lobster Drift (Rust) — Niri configuration snippet
+//
+// Include from ~/.config/niri/config.kdl:
+//     include "lobster-niri.kdl"
+
+// lobsterd is started by the systemd user unit (deploy/lobsterd.service); do not
+// also spawn it here (a second launcher orphaned a duplicate desktop layer).
+
+binds {
+    // ── Shell Overlays ────────────────────────────────────────────────────
+    Mod+Space         hotkey-overlay-title="App Launcher"        { spawn "lobster-ctl" "launcher"    "toggle"; }
+    Mod+Shift+Space   hotkey-overlay-title="Spotlight Search"    { spawn "lobster-ctl" "search"      "toggle"; }
+    Mod+Alt+W         hotkey-overlay-title="Wallpaper Picker"    { spawn "lobster-ctl" "wallpaper"   "toggle"; }
+    Mod+Alt+V         hotkey-overlay-title="Clipboard History"   { spawn "lobster-ctl" "clipboard"   "toggle"; }
+    Print             hotkey-overlay-title="Screenshot"          { spawn "lobster-ctl" "screenshot"  "toggle"; }
+    Shift+Print       hotkey-overlay-title="Screenshot (screen)" { spawn "lobster-ctl" "screenshot"  "screen"; }
+    Mod+Shift+R       hotkey-overlay-title="Record Screen"       { spawn "lobster-ctl" "screenshot"  "record"; }
+    Mod+Alt+E         hotkey-overlay-title="Emoji Picker"        { spawn "lobster-ctl" "emoji"       "toggle"; }
+    Mod+Alt+C         hotkey-overlay-title="Color Picker"        { spawn "lobster-ctl" "colorpicker" "toggle"; }
+    Mod+Alt+N         hotkey-overlay-title="Notification Center" { spawn "lobster-ctl" "notif"       "toggle"; }
+    Mod+Alt+Comma     hotkey-overlay-title="Settings"            { spawn "lobster-ctl" "settings"    "toggle"; }
+    Mod+Alt+P         hotkey-overlay-title="Power Menu"          { spawn "lobster-ctl" "power"       "toggle"; }
+    Mod+Alt+Slash     hotkey-overlay-title="Keybind Viewer"      { spawn "lobster-ctl" "keybinds"    "toggle"; }
+    Mod+Alt+Delete    hotkey-overlay-title="Lock Screen"         { spawn "lobster-ctl" "lock"        "lock"; }
+
+    // ── Hardware OSD ──────────────────────────────────────────────────────
+    XF86AudioRaiseVolume  { spawn "lobster-ctl" "osd" "volume" "+5"; }
+    XF86AudioLowerVolume  { spawn "lobster-ctl" "osd" "volume" "-5"; }
+    XF86MonBrightnessUp   { spawn "lobster-ctl" "osd" "brightness" "+5"; }
+    XF86MonBrightnessDown { spawn "lobster-ctl" "osd" "brightness" "-5"; }
+}

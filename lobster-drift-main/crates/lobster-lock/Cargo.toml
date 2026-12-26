@@ -1,0 +1,15 @@
+[package]
+name = "lobster-lock"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+libc.workspace = true
+lobster-common = { path = "../lobster-common" }
+wayland-client.workspace = true
+wayland-protocols.workspace = true
+wayland-protocols-wlr.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+xkbcommon = { version = "0.8", features = ["wayland"] }

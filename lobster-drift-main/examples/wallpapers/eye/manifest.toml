@@ -1,0 +1,15 @@
+[package]
+name = "eye"
+version = "1.0.0"
+author = "Lobster Drift"
+description = "A procedural eye that follows the pointer and blinks now and then"
+
+[background]
+color = "#0a0a12"
+
+[settings]
+radius = 150          # size of the eye, in pixels
+blink_every = 4.0     # seconds between blinks (roughly)
+
+[limits]
+fps = 30
