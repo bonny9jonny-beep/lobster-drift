@@ -26,6 +26,7 @@ pub enum Kind {
     Greeter,
     Dock,
     Launcher,
+    Power,
     Displays,
 }
 
@@ -47,7 +48,7 @@ pub fn height(kind: Kind, w: f64) -> f64 {
     match kind {
         Kind::Palette => 178.0,
         Kind::Dock | Kind::Displays => (pw * 0.42).round(),
-        Kind::Wallpaper | Kind::Lock | Kind::Greeter | Kind::Launcher => (pw * 9.0 / 16.0).round(),
+        Kind::Wallpaper | Kind::Lock | Kind::Greeter | Kind::Launcher | Kind::Power => (pw * 9.0 / 16.0).round(),
     }
 }
 
@@ -81,6 +82,8 @@ pub struct Previews {
     launcher: Option<(String, Box<dyn CardView>)>,
     /// When a launcher preview was first asked for.
     launcher_since: Option<Instant>,
+    /// The power menu as Settings shows it, with the key it was built for.
+    power: Option<(String, crate::power::PowerView)>,
     drawn: Option<Drawn>,
     /// Lock screen pictures by file: asked for, and whether they are there.
     asked: HashSet<String>,
@@ -101,6 +104,7 @@ impl Previews {
             dock: DockState::default(),
             launcher: None,
             launcher_since: None,
+            power: None,
             drawn: None,
             asked: HashSet::new(),
             shots: HashMap::new(),
@@ -145,6 +149,7 @@ impl Previews {
             Kind::Greeter => self.lock(cr, pic, "greeter", c, id, style, theme, p),
             Kind::Dock => self.draw_dock(cr, pic, c, style, theme, p),
             Kind::Launcher => self.draw_launcher(cr, pic, c, style, theme, p),
+            Kind::Power => self.draw_power(cr, pic, c, style, theme),
             Kind::Displays => displays(cr, r, c, theme, p),
         }
     }
@@ -228,6 +233,16 @@ impl Previews {
             tag(cr, pic, "The dock is off", p);
         }
         edge(cr, pic, p);
+    }
+
+    fn draw_power(&mut self, cr: *mut Cairo, pic: Rect, c: &Config, style: &Style, theme: &Theme) {
+        let key = crate::power::preview_key(c);
+        if self.power.as_ref().map_or(true, |(k, _)| *k != key) {
+            self.power = Some((key, crate::power::PowerView::new(c)));
+        }
+        if let Some((_, view)) = self.power.as_mut() {
+            view.draw(cr, pic, style, theme);
+        }
     }
 
     fn draw_launcher(&mut self, cr: *mut Cairo, pic: Rect, c: &Config, style: &Style, theme: &Theme, p: &Palette) {

@@ -213,6 +213,11 @@ pub fn theme_id(id: &str) -> String {
 }
 
 /// Card size of the configured design on a screen of `sw` by `sh`.
+/// What a power menu preview depends on: rebuild the cached view when this changes.
+pub(crate) fn preview_key(c: &Config) -> String {
+    format!("{}|{}|{:?}", c.power_theme, c.power_hold_to_confirm, [c.power_lock, c.power_logout, c.power_suspend, c.power_sleep, c.power_hibernate, c.power_reboot, c.power_shutdown])
+}
+
 pub fn card_size(cfg: &Config, sw: f64, sh: f64) -> (f64, f64) {
     let design = Design::from_id(&cfg.power_theme);
     let base = design.base_size(pick(cfg, lobster_common::power::support()).len());

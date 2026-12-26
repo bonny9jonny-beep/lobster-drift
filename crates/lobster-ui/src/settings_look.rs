@@ -215,6 +215,13 @@ pub fn match_range(text: &str, query: &str) -> Option<std::ops::Range<usize>> {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn highlight_is_measured_on_translated_text() {
+        // "блок" starts after "Экран " (11 bytes); the range must index the Russian string.
+        assert_eq!(match_range("Экран блокировки", "блок"), Some(11..19));
+        assert_eq!(match_range("Lock Screen", "блок"), None);
+    }
     use super::*;
 
     fn section(wide: bool, weight: usize, k: usize) -> Section {
