@@ -1,0 +1,42 @@
+# Builds the Arch package for every v* tag and attaches it to the GitHub release.
+# The tag must match pkgver in deploy/arch/PKGBUILD (tag v0.3.2 <-> pkgver=0.3.2).
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  arch-package:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tools for makepkg
+        run: |
+          pacman -Syu --noconfirm base-devel git sudo
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+
+      - name: Check the tag matches pkgver
+        run: |
+          pkgver=$(sed -n 's/^pkgver=//p' deploy/arch/PKGBUILD)
+          [ "v$pkgver" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != v$pkgver"; exit 1; }
+
+      - name: Build the package
+        run: |
+          # makepkg refuses to run as root; the PKGBUILD downloads the tag archive itself.
+          install -d -o builder /home/builder/pkg
+          cp deploy/arch/PKGBUILD deploy/arch/lobster-shell.install /home/builder/pkg/
+          chown -R builder /home/builder/pkg
+          su builder -c "cd ~/pkg && makepkg -s --noconfirm --noprogressbar"
+
+      - name: Attach to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: /home/builder/pkg/*.pkg.tar.zst
+          generate_release_notes: true

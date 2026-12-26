@@ -38,6 +38,8 @@ const UNDO_LIMIT: usize = 100;
 
 const MARGIN: f64 = 12.0;
 const SIDEBAR_W: f64 = 240.0;
+/// Width of the live preview column on the right, shown when the tab has a preview and the card is wide enough.
+const PREVIEW_COL_W: f64 = 340.0;
 const PANE_PAD: f64 = 24.0;
 /// Height of a tab in the sidebar: all of them fit the card.
 const TAB_H: f64 = 39.0;
@@ -1310,8 +1312,11 @@ impl SettingsView {
     }
 
     fn row_matches(&self, i: usize, q: &str) -> bool {
+        // Both the English text (the key) and the translation on screen; either one finds the row.
         let r = &self.rows[i];
-        r.title.to_lowercase().contains(q) || r.subtitle.to_lowercase().contains(q) || TABS[r.tab].to_lowercase().contains(q)
+        let hit = |s: &str| s.to_lowercase().contains(q);
+        hit(r.title) || hit(r.subtitle) || hit(TABS[r.tab])
+            || hit(lobster_common::i18n::tr(r.title)) || hit(lobster_common::i18n::tr(r.subtitle)) || hit(lobster_common::i18n::tr(TABS[r.tab]))
     }
 
     /// Rows shown in the pane: the current tab, or every match across tabs while searching.
@@ -1364,7 +1369,14 @@ impl SettingsView {
         }
         let look = layers::style_key(style, theme);
         // The card, and the content pane's background.
-        let pane = Rect { x: card.x + 2.0 * MARGIN + SIDEBAR_W, y: card.y + MARGIN, w: card.w - 3.0 * MARGIN - SIDEBAR_W, h: card.h - 2.0 * MARGIN };
+        // The tab's preview (if any) moves to a column on the right while the card is wide enough.
+        let searching_now = !self.query().is_empty();
+        let side_row = (!searching_now && card.w >= 1000.0)
+            .then(|| self.rows.iter().position(|r| r.tab == self.tab && matches!(r.control, Control::Preview(_)) && (r.visible)(&self.config)))
+            .flatten();
+        let col_w = if side_row.is_some() { PREVIEW_COL_W + MARGIN } else { 0.0 };
+        let pane = Rect { x: card.x + 2.0 * MARGIN + SIDEBAR_W, y: card.y + MARGIN, w: card.w - 3.0 * MARGIN - SIDEBAR_W - col_w, h: card.h - 2.0 * MARGIN };
+        let preview_col = Rect { x: pane.x + pane.w + MARGIN, y: pane.y, w: PREVIEW_COL_W, h: pane.h };
         self.pane = pane;
         let base_key = layers::key((look, [card.w, card.h, style.card_bg.0, style.card_bg.1, style.card_bg.2, style.card_bg.3, style.card_border.0, style.card_border.1, style.card_border.2].map(f64::to_bits)));
         if !self.base_layer.as_ref().is_some_and(|l| l.fresh(base_key)) {
@@ -1442,6 +1454,19 @@ impl SettingsView {
         let list = Rect { x: ix, y: sep_y + 17.0, w: iw, h: footer_y - 17.0 - 16.0 - (sep_y + 17.0) };
         let title_fam = format!("{} Medium", p.family);
         let draft = self.config.clone();
+        if let Some(i) = side_row {
+            if let Control::Preview(kind) = self.rows[i].control {
+                let col = preview_col;
+                fill_rounded_rect(cr, col.x, col.y, col.w, col.h, style.radius, (0.0, 0.0, 0.0, 0.25));
+                stroke_rounded_rect(cr, col.x + 0.5, col.y + 0.5, col.w - 1.0, col.h - 1.0, style.radius, hex_to_rgba(&theme.outline_variant, 0.45), 1.0);
+                // The greeter's "mirror" is the lock screen's design.
+                let id = match kind {
+                    Kind::Greeter if draft.greeter_theme != "mirror" => &draft.greeter_theme,
+                    _ => &draft.lockscreen_theme,
+                };
+                self.previews.draw(cr, kind, Rect { x: col.x + 12.0, y: col.y + 12.0, w: col.w - 24.0, h: col.h - 24.0 }, &draft, &shown_theme(&draft, id), style, theme, &p);
+            }
+        }
         let shown = self.shown_rows();
         let query = self.query();
         // Rows that another setting shows or hides open and close; a tab change or a search
@@ -1466,6 +1491,9 @@ impl SettingsView {
         self.row_open.retain(|_, v| v.target() > 0.0 || !v.settled(0.004));
         let mut visible: Vec<usize> = self.row_open.keys().copied().collect();
         visible.sort_by_key(|&i| (self.rows[i].tab, i));
+        if side_row.is_some() {
+            visible.retain(|&i| !matches!(self.rows[i].control, Control::Preview(_)));
+        }
         let open: Vec<f64> = visible.iter().map(|i| self.row_open[i].animated(0.004).max(0.0)).collect();
         if !searching {
             self.found.clear();
@@ -1756,15 +1784,16 @@ impl SettingsView {
             };
             let control_w = segments.as_ref().map_or(control_w, |(_, w, _)| w.iter().sum());
             let text_w = if segments.is_some() { list.w - control_w - 44.0 } else { text_w };
-            if let Some(m) = sl::match_range(r.title, &query) {
-                let x0 = list.x + measure(cr, &r.title[..m.start], &title_st).0;
-                let x1 = list.x + measure(cr, &r.title[..m.end], &title_st).0;
+            let shown_title = lobster_common::i18n::tr(r.title);
+            if let Some(m) = sl::match_range(shown_title, &query) {
+                let x0 = list.x + measure(cr, &shown_title[..m.start], &title_st).0;
+                let x1 = list.x + measure(cr, &shown_title[..m.end], &title_st).0;
                 let right = (x1 + 2.0).min(list.x + text_w);
                 if right > x0 {
                     fill_rounded_rect(cr, x0 - 2.0, ry - 1.0, right - x0 + 2.0, 22.0, 5.0, (p.accent.0, p.accent.1, p.accent.2, 0.32));
                 }
             }
-            let (_, _, tw, _) = draw_in_box(cr, lobster_common::i18n::tr(r.title), &title_st, list.x, ry, text_w, 20.0, Align::Start);
+            let (_, _, tw, _) = draw_in_box(cr, shown_title, &title_st, list.x, ry, text_w, 20.0, Align::Start);
             let mut after_title = list.x + tw.min(text_w - 6.0) + 8.0;
             if !row_info(r).is_empty() {
                 // (i): the row's description, in a popover.

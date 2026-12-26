@@ -466,6 +466,7 @@ fn rows_tab12() -> Vec<Row> {
         heading(12, "Design"),
         Row { tab: 12, title: "Power Menu Theme", subtitle: "The design of the power menu.", visible: always,
             control: Combo { options: |_| crate::settings::opts(crate::power::THEMES), get: |c| crate::power::theme_id(&c.power_theme), set: |c, v| c.power_theme = v.to_string(), fonts: false } },
+        preview(12, Kind::Power, always),
         Row { tab: 12, title: "Hold to Confirm", subtitle: "Logout, Reboot and Shutdown run only after being held for a second.", visible: always,
             control: Switch(|c| c.power_hold_to_confirm, |c, v| c.power_hold_to_confirm = v) },
         heading(12, "Actions"),

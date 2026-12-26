@@ -52,13 +52,13 @@ source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 sha256sums=('SKIP')
 
 prepare() {
-    cd "lobster-$pkgver"
+    cd "lobster-drift-$pkgver"
     export RUSTUP_TOOLCHAIN=stable
     cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
 build() {
-    cd "lobster-$pkgver"
+    cd "lobster-drift-$pkgver"
     export RUSTUP_TOOLCHAIN=stable
     export CARGO_TARGET_DIR=target
     # Slow on lobster-ui: [profile.release] uses link-time optimisation and one codegen unit.
@@ -66,9 +66,9 @@ build() {
 }
 
 package() {
-    cd "lobster-$pkgver"
+    cd "lobster-drift-$pkgver"
     local b
-    for b in lobsterd lobster-ui lobster-ctl lobster-native-host lobster-lock lobster-phoned lobster-rec lobster-video lobster-secretd; do
+    for b in lobsterd lobster-ui lobster-ctl lobster-lock lobster-phoned lobster-rec lobster-video lobster-wallpaper; do
         install -Dm755 "target/release/$b" "$pkgdir/usr/bin/$b"
     done
     # Unlocks Lobster Drift's keyring at login (lines in /etc/pam.d added by Settings > System > Use
