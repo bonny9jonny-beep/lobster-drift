@@ -657,6 +657,8 @@ fn rows_tab17() -> Vec<Row> {
 fn rows_tab18() -> Vec<Row> {
     use Control::*;
     vec![
+        Row { tab: 18, title: "Language", subtitle: "Language of the Settings window. Auto follows your system language.", visible: always,
+            control: Combo { options: |_| crate::settings::opts(lobster_common::i18n::LANGUAGES), get: |c| c.language.clone(), set: |c, v| c.language = v.to_string(), fonts: false } },
         heading(18, "System"),
         Row { tab: 18, title: "Export Config", subtitle: "Save your settings to a file.", visible: always,
             control: Buttons(&[("Export\u{2026}", Action::ExportConfig, ButtonKind::Outline), ("Import\u{2026}", Action::ImportConfig, ButtonKind::Outline)]) },

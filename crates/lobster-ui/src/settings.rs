@@ -623,7 +623,7 @@ pub(crate) fn preview(tab: usize, kind: Kind, visible: fn(&Config) -> bool) -> R
 }
 
 pub(crate) fn opts(list: &[(&str, &str)]) -> Vec<(String, String)> {
-    list.iter().map(|(l, v)| (l.to_string(), v.to_string())).collect()
+    list.iter().map(|(l, v)| (lobster_common::i18n::tr(l).to_string(), v.to_string())).collect()
 }
 
 fn expand_home(p: &str) -> std::path::PathBuf {
@@ -1338,6 +1338,7 @@ impl SettingsView {
     }
 
     pub fn draw(&mut self, cr: *mut Cairo, card: Rect, style: &Style, theme: &Theme) {
+        lobster_common::i18n::set_language(&self.config.language);
         self.preview_drawn = None;
         if let Ok(mut name) = VIDEO_NAME.lock() {
             let now = std::path::Path::new(&self.config.wallpaper_video).file_name().map_or_else(String::new, |n| format!("{}.", n.to_string_lossy()));
@@ -1398,7 +1399,7 @@ impl SettingsView {
         let iw = pane.w - 2.0 * PANE_PAD;
         let hy = pane.y + PANE_PAD;
         let head = self.head_in.animated(0.002);
-        let title = if searching { format!("Results for \u{201C}{}\u{201D}", self.search.text.trim()) } else { TABS[self.tab].to_string() };
+        let title = if searching { format!("Results for \u{201C}{}\u{201D}", self.search.text.trim()) } else { lobster_common::i18n::tr(TABS[self.tab]).to_string() };
         let summary = if searching { "From every tab".to_string() } else { sl::summary(self.tab, &self.config) };
         let tile = Rect { x: ix, y: hy, w: HEAD_H, h: HEAD_H };
         fill_rounded_rect_gradient(cr, tile.x, tile.y, tile.w, tile.h, 16.0, (p.accent.0, p.accent.1, p.accent.2, 0.30), (p.accent.0, p.accent.1, p.accent.2, 0.12), 0.0, 1.0);
@@ -1425,13 +1426,13 @@ impl SettingsView {
         let redo = Rect { x: ix + iw - 110.0, y: footer_y, w: 110.0, h: 36.0 };
         let undo = Rect { x: redo.x - 120.0, y: footer_y, w: 110.0, h: 36.0 };
         let (hu, hr) = (self.hover_fade.level(Hit::Undo, self.hover == Some(Hit::Undo), style), self.hover_fade.level(Hit::Redo, self.hover == Some(Hit::Redo), style));
-        uikit::button(cr, undo, "Undo", ButtonKind::Outline, hu, !self.undo.is_empty(), &p);
-        uikit::button(cr, redo, "Redo", ButtonKind::Outline, hr, !self.redo.is_empty(), &p);
+        uikit::button(cr, undo, lobster_common::i18n::tr("Undo"), ButtonKind::Outline, hu, !self.undo.is_empty(), &p);
+        uikit::button(cr, redo, lobster_common::i18n::tr("Redo"), ButtonKind::Outline, hr, !self.redo.is_empty(), &p);
         self.hits.push((Hit::Undo, undo));
         self.hits.push((Hit::Redo, redo));
         let msg = match &self.message {
             Some((m, ok)) => Some((m.clone(), *ok)),
-            None => Some(("Changes apply instantly".to_string(), true)),
+            None => Some((lobster_common::i18n::tr("Changes apply instantly").to_string(), true)),
         };
         if let Some((m, ok)) = msg {
             let c = if ok { (p.fg.0, p.fg.1, p.fg.2, 0.6) } else { p.error };
@@ -1480,7 +1481,7 @@ impl SettingsView {
             if starts {
                 let tab = self.rows[i].tab;
                 let weight = self.rows[i + 1..].iter().filter(|r| r.tab == tab).take_while(|r| !matches!(r.control, Control::Heading)).map(|r| if matches!(r.control, Control::Preview(_)) { 5 } else { 1 }).sum();
-                sections.push(sl::Section { start: k, end: k, wide: false, weight, title: searching.then(|| TABS[tab]), panel: Rect::default() });
+                sections.push(sl::Section { start: k, end: k, wide: false, weight, title: searching.then(|| lobster_common::i18n::tr(TABS[tab])), panel: Rect::default() });
             }
             if let Some(s) = sections.last_mut() {
                 s.end = k + 1;
@@ -1715,7 +1716,7 @@ impl SettingsView {
             let control_w = sl::control_w(list.w);
             let text_w = list.w - control_w - 44.0;
             if matches!(self.rows[i].control, Control::Heading) {
-                section_title(cr, self.rows[i].title, list.x, y + 4.0, list.w, &p);
+                section_title(cr, lobster_common::i18n::tr(self.rows[i].title), list.x, y + 4.0, list.w, &p);
                 break 'row;
             }
             if let Control::Preview(kind) = self.rows[i].control {
@@ -1728,7 +1729,7 @@ impl SettingsView {
                 break 'row;
             }
             if matches!(self.rows[i].control, Control::Note) {
-                wrapped(cr, &row_subtitle(&self.rows[i]), &TextStyle { family: &p.family, px: 11.5, bold: false, color: (p.fg.0, p.fg.1, p.fg.2, 0.55) }, list.w, Some((list.x, y + 14.0)));
+                wrapped(cr, lobster_common::i18n::tr(&row_subtitle(&self.rows[i])), &TextStyle { family: &p.family, px: 11.5, bold: false, color: (p.fg.0, p.fg.1, p.fg.2, 0.55) }, list.w, Some((list.x, y + 14.0)));
                 break 'row;
             }
             let r = &self.rows[i];
@@ -1745,7 +1746,7 @@ impl SettingsView {
                 Control::Combo { options, get, fonts: false, .. } => {
                     let opts = options(&draft);
                     let cur = get(&draft);
-                    let room = list.w - measure(cr, r.title, &title_st).0 - 86.0;
+                    let room = list.w - measure(cr, lobster_common::i18n::tr(r.title), &title_st).0 - 86.0;
                     let labels: Vec<String> = opts.iter().map(|(l, _)| l.clone()).collect();
                     let sel = opts.iter().position(|(_, v)| *v == cur);
                     let plain = opts.iter().all(|(_, v)| v != ADD_SOUND);
@@ -1763,7 +1764,7 @@ impl SettingsView {
                     fill_rounded_rect(cr, x0 - 2.0, ry - 1.0, right - x0 + 2.0, 22.0, 5.0, (p.accent.0, p.accent.1, p.accent.2, 0.32));
                 }
             }
-            let (_, _, tw, _) = draw_in_box(cr, r.title, &title_st, list.x, ry, text_w, 20.0, Align::Start);
+            let (_, _, tw, _) = draw_in_box(cr, lobster_common::i18n::tr(r.title), &title_st, list.x, ry, text_w, 20.0, Align::Start);
             let mut after_title = list.x + tw.min(text_w - 6.0) + 8.0;
             if !row_info(r).is_empty() {
                 // (i): the row's description, in a popover.
@@ -2155,7 +2156,7 @@ impl SettingsView {
         draw_in_box(cr, "\u{2315}", &TextStyle { family: &p.family, px: 15.0, bold: false, color: (p.fg.0, p.fg.1, p.fg.2, 0.5) }, search.x + 12.0, search.y, 16.0, search.h, Align::Start);
         let caret = self.search_focus.then(|| self.search.caret());
         if self.search.text.is_empty() && !self.search_focus {
-            uikit::caret_text(cr, "Search", None, &search_style(p, (p.fg.0, p.fg.1, p.fg.2, 0.5)), search.x + 34.0, search.y, search.w - 46.0, search.h, p.accent);
+            uikit::caret_text(cr, lobster_common::i18n::tr("Search"), None, &search_style(p, (p.fg.0, p.fg.1, p.fg.2, 0.5)), search.x + 34.0, search.y, search.w - 46.0, search.h, p.accent);
         } else {
             uikit::caret_text(cr, &self.search.text, caret, &search_style(p, p.fg), search.x + 34.0, search.y, search.w - 46.0, search.h, p.accent);
         }
@@ -2228,7 +2229,7 @@ impl SettingsView {
             }
         };
         for &(i, top) in &tab_tops {
-            let name = TABS[i];
+            let name = lobster_common::i18n::tr(TABS[i]);
             let r = Rect { x: sx + 4.0, y: area.y - tab_off + top, w: SIDEBAR_W - 8.0, h: TAB_H };
             let sel = i == self.tab && !searching;
             let hv = self.hover_fade.level(Hit::Tab(i), self.hover == Some(Hit::Tab(i)) && !sel, style);

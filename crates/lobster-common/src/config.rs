@@ -139,6 +139,10 @@ pub struct Config {
     #[serde(default = "default_matugen_mode")]
     pub matugen_mode: String,
 
+    /// Language of the interface: "auto" (the system locale), "en" or "ru". See i18n.rs.
+    #[serde(default = "default_language")]
+    pub language: String,
+
     #[serde(default = "default_matugen_scheme")]
     pub matugen_scheme: String,
 
@@ -473,6 +477,10 @@ pub struct Config {
     pub network_tray: bool,
     #[serde(default)]
     pub bluetooth_tray: bool,
+}
+
+pub fn default_language() -> String {
+    "auto".to_string()
 }
 
 pub fn default_ocr_language() -> String {
@@ -1232,6 +1240,7 @@ impl Default for Config {
             wallpaper_dir: default_wallpaper_dir(),
             wallpaper_filters_enabled: default_wallpaper_filters_enabled(),
             matugen_mode: default_matugen_mode(),
+            language: default_language(),
             matugen_scheme: default_matugen_scheme(),
             search_include_hidden: false,
             search_max_file_results: default_max_results(),

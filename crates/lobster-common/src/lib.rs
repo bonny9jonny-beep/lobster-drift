@@ -5,6 +5,7 @@ pub mod blur;
 pub mod capture;
 pub mod clipboard;
 pub mod calendar;
+pub mod i18n;
 pub mod compconf;
 pub mod config;
 pub mod deps;
