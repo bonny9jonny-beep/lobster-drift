@@ -3303,7 +3303,7 @@ impl SettingsView {
         if before.lobster_keyring != after.lobster_keyring {
             self.lobster_keyring_follow_up(after.lobster_keyring);
         }
-        let palette_changed = before.matugen_mode != after.matugen_mode || before.matugen_scheme != after.matugen_scheme || before.ui_theme != after.ui_theme;
+        let palette_changed = before.matugen_mode != after.matugen_mode || before.matugen_scheme != after.matugen_scheme;
         self.config = merged;
         self.message = None;
         if palette_changed {
@@ -3324,9 +3324,9 @@ impl SettingsView {
 
     /// Re-run matugen on the current wallpaper with the saved mode/scheme (regenerate-theme.sh).
     fn regenerate_palette(&mut self) {
-        let (mode, scheme, theme) = (self.config.matugen_mode.clone(), self.config.matugen_scheme.clone(), self.config.ui_theme.clone());
+        let (mode, scheme) = (self.config.matugen_mode.clone(), self.config.matugen_scheme.clone());
         self.message = Some(("Regenerating colours…".into(), true));
-        self.spawn_job(move || match if theme.is_empty() { lobster_common::wallpaper::regenerate_palette(&scheme, &mode) } else { lobster_common::wallpaper::apply_preset(&theme, &scheme) } {
+        self.spawn_job(move || match lobster_common::wallpaper::regenerate_palette(&scheme, &mode) {
             Ok(()) => ("Colours regenerated".into(), true),
             Err(e) => (e, false),
         });
