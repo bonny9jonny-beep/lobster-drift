@@ -81,7 +81,8 @@ fn run(
         }
 
         let location = location_for(&cfg, ip_location);
-        if cfg.matugen_mode == "auto" {
+        // A chosen theme keeps its own colours; the night-light mode only applies to the wallpaper palette.
+        if cfg.matugen_mode == "auto" && cfg.ui_theme.is_empty() {
             let mode = if night_now(&cfg, location, &LocalTime::now()) { "dark" } else { "light" };
             if lobster_common::wallpaper::set_auto_mode(mode) {
                 eprintln!("[lobsterd/bluelight] auto colour mode: {mode}");

@@ -245,6 +245,62 @@ pub fn set_auto_mode(mode: &str) -> bool {
     fs::write(&p, mode).is_ok()
 }
 
+/// Colour themes that do not come from the wallpaper: (id, name, source colour, mode).
+/// The source colour goes through matugen, so the same templates recolour everything that uses
+/// the palette (Lobster Drift, and the apps whose matugen templates you have).
+pub const THEME_PRESETS: &[(&str, &str, &str, &str)] = &[
+    ("lobster", "Lobster (orange)", "#ff6b3d", "dark"),
+    ("dark", "Dark", "#e6a8ff", "dark"),
+    ("light", "Light", "#3b5bdb", "light"),
+    // Windows 95 grey is not a Material palette; this is the closest a single source colour gets.
+    ("win95", "Windows 95 (approximate)", "#000080", "light"),
+];
+
+/// The options for the Theme setting: the wallpaper first, then the presets.
+pub fn theme_options() -> Vec<(String, String)> {
+    let mut v = vec![("From wallpaper".to_string(), String::new())];
+    v.extend(THEME_PRESETS.iter().map(|(id, name, _, _)| (name.to_string(), id.to_string())));
+    v
+}
+
+/// Derive the palette from a preset's source colour with matugen. Needs matugen installed.
+pub fn apply_preset(id: &str, scheme: &str) -> Result<(), String> {
+    let (_, _, source, mode) = *THEME_PRESETS.iter().find(|p| p.0 == id).ok_or_else(|| format!("unknown theme {id}"))?;
+    let out = Command::new("matugen")
+        .args(["color", "hex", source, "-m", mode, "-t", scheme])
+        .output()
+        .map_err(|e| format!("matugen not available: {e}"))?;
+    if out.status.success() {
+        Ok(())
+    } else {
+        Err(format!("matugen failed: {}", String::from_utf8_lossy(&out.stderr).lines().last().unwrap_or("")))
+    }
+}
+
+#[cfg(test)]
+mod theme_preset_tests {
+    use super::*;
+
+    #[test]
+    fn preset_ids_are_unique_and_colours_are_hex() {
+        let mut ids: Vec<&str> = THEME_PRESETS.iter().map(|p| p.0).collect();
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), THEME_PRESETS.len());
+        for (_, _, src, mode) in THEME_PRESETS {
+            assert!(src.len() == 7 && src.starts_with('#') && src[1..].chars().all(|c| c.is_ascii_hexdigit()), "{src}");
+            assert!(*mode == "dark" || *mode == "light");
+        }
+    }
+
+    #[test]
+    fn options_start_with_the_wallpaper() {
+        let o = theme_options();
+        assert_eq!(o[0], ("From wallpaper".to_string(), String::new()));
+        assert_eq!(o.len(), THEME_PRESETS.len() + 1);
+    }
+}
+
 /// Re-run matugen on the current wallpaper (~/.wa.jpg) with this scheme and mode.
 pub fn regenerate_palette(scheme: &str, mode: &str) -> Result<(), String> {
     let home = std::env::var("HOME").map_err(|_| "HOME is not set".to_string())?;
