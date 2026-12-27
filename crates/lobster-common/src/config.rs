@@ -146,6 +146,11 @@ pub struct Config {
     #[serde(default = "default_matugen_scheme")]
     pub matugen_scheme: String,
 
+    /// Colour theme: "" takes the palette from the wallpaper; otherwise an id from
+    /// `wallpaper::THEME_PRESETS` (its source colour and mode drive matugen).
+    #[serde(default)]
+    pub ui_theme: String,
+
     #[serde(default)]
     pub search_include_hidden: bool,
 
@@ -1242,6 +1247,7 @@ impl Default for Config {
             matugen_mode: default_matugen_mode(),
             language: default_language(),
             matugen_scheme: default_matugen_scheme(),
+            ui_theme: String::new(),
             search_include_hidden: false,
             search_max_file_results: default_max_results(),
             depth_enabled: false,

@@ -96,6 +96,18 @@ const PAGES: &[Page] = &[
         text: "Phone sync with the KDE Connect app, an Alt+Tab window switcher with live previews, update checks and a privacy indicator for the microphone, camera and screen sharing.",
         rows: &[(15, "Phone Sync"), (18, "Window Switcher"), (18, "Update Notifications"), (18, "Privacy Indicator")],
     },
+    Page {
+        art: Art::Menus,
+        title: "Keyboard shortcuts",
+        text: "Default keys: Super+Space launcher, Super+V clipboard history, Super+. emoji, Super+P colour picker, Super+L lock, Super+Shift+E power menu, Super+W wallpapers, Super+, settings, Alt+Tab window switcher. Settings > System > Shortcuts and Window Rules changes them on MangoWM, niri and Hyprland.",
+        rows: &[],
+    },
+    Page {
+        art: Art::Extras,
+        title: "Where things are",
+        text: "Settings: ~/.config/lobster/config.json. Notes: ~/.config/lobster/notes.txt. Cache: ~/.cache/lobster. Wallpapers: the folder in Wallpaper Directory. Logs: journalctl --user -u lobsterd. Open this guide again with lobster-ctl setup.",
+        rows: &[],
+    },
     Page { art: Art::Done, title: "All set", text: "Open Settings any time for everything else (Super+, or lobster-ctl settings toggle).", rows: &[] },
 ];
 

@@ -49,6 +49,8 @@ fn rows_tab0() -> Vec<Row> {
     vec![
         heading(0, "Colours"),
         preview(0, Kind::Palette, always),
+        Row { tab: 0, title: "Theme", subtitle: "Colours for Lobster Drift and the apps your matugen templates cover. From wallpaper follows the wallpaper; the other themes keep their own colours until you change the wallpaper.", visible: always,
+            control: Combo { options: |_| lobster_common::wallpaper::theme_options(), get: |c| c.ui_theme.clone(), set: |c, v| c.ui_theme = v.to_string(), fonts: false } },
         Row { tab: 0, title: "Matugen Colour Mode", subtitle: "Light or dark palette generated from the wallpaper. Auto is light by day and dark at night, on the Night Light schedule (its times, or sunset and sunrise), even while Night Light itself is off.", visible: always,
             control: Combo { options: |_| crate::settings::opts(&[("Dark", "dark"), ("Light", "light"), ("Smart", "smart"), ("Auto (day and night)", "auto")]), get: |c| c.matugen_mode.clone(), set: |c, v| c.matugen_mode = v.to_string(), fonts: false } },
         Row { tab: 0, title: "Palette Scheme", subtitle: "Material You scheme used by matugen.", visible: always,
