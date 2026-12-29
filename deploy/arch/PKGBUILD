@@ -68,7 +68,7 @@ build() {
 package() {
     cd "lobster-drift-$pkgver"
     local b
-    for b in lobsterd lobster-ui lobster-ctl lobster-lock lobster-phoned lobster-rec lobster-video lobster-wallpaper; do
+    for b in lobsterd lobster-ui lobster-ctl lobster-lock lobster-phoned lobster-rec lobster-video lobster-wallpaper lobster-secretd lobster-native-host; do
         install -Dm755 "target/release/$b" "$pkgdir/usr/bin/$b"
     done
     # Unlocks Lobster Drift's keyring at login (lines in /etc/pam.d added by Settings > System > Use
