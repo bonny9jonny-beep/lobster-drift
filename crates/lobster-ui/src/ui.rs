@@ -839,12 +839,6 @@ pub fn in_cubic(t: f64) -> f64 {
     t * t * t
 }
 
-/// Qt's Easing.OutBack with the given overshoot.
-pub fn out_back(t: f64, s: f64) -> f64 {
-    let u = t - 1.0;
-    1.0 + (s + 1.0) * u.powi(3) + s * u.powi(2)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -852,8 +846,6 @@ mod tests {
     #[test]
     fn easing_endpoints() {
         assert!((out_cubic(1.0) - 1.0).abs() < 1e-9);
-        assert!((out_back(1.0, 2.0) - 1.0).abs() < 1e-9);
-        assert!(out_back(0.0, 2.0).abs() < 1e-9);
         assert!(in_cubic(0.0).abs() < 1e-9);
     }
 

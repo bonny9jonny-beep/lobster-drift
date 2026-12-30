@@ -23,7 +23,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 
 use crate::cairo_backend::{self as cb, Cairo};
 use crate::desktop::ShmBuf;
-use crate::ui::{in_cubic, out_back, out_cubic, Rgba, Style};
+use crate::ui::{Spring, in_cubic, out_cubic, Rgba, Style};
 use crate::Globals;
 
 const MAX_VISIBLE: usize = 4;
@@ -153,7 +153,14 @@ fn sample(p: &Popup, style: &Style, now: Instant) -> (f64, f64, f64) {
     match p.phase {
         Phase::Shown => (REST_X, 1.0, 1.0),
         Phase::Entering => {
-            let x = HIDDEN_X + (REST_X - HIDDEN_X) * out_back(prog(380.0, 0.0), 0.9);
+            let duration = style.duration_ms(380.0);
+            let x = if duration <= 0.0 {
+                REST_X
+            } else {
+                let (displacement, _) = Spring::new((duration / 1000.0, 0.65))
+                    .eval(HIDDEN_X - REST_X, 0.0, ms / 1000.0);
+                REST_X + displacement
+            };
             (x, prog(200.0, 0.0), out_cubic(prog(260.0, 0.0)))
         }
         Phase::Leaving => {
