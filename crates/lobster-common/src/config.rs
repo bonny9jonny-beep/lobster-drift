@@ -152,6 +152,9 @@ pub struct Config {
     pub ui_theme: String,
 
     #[serde(default)]
+    pub driftwm_effects: crate::driftwm::EffectsState,
+
+    #[serde(default)]
     pub search_include_hidden: bool,
 
     #[serde(default = "default_max_results")]
@@ -1248,6 +1251,7 @@ impl Default for Config {
             language: default_language(),
             matugen_scheme: default_matugen_scheme(),
             ui_theme: String::new(),
+            driftwm_effects: crate::driftwm::EffectsState::default(),
             search_include_hidden: false,
             search_max_file_results: default_max_results(),
             depth_enabled: false,
@@ -1561,6 +1565,16 @@ mod tests {
         let cfg: Config = serde_json::from_str(r#"{"bar":{"enabled":true}}"#).unwrap();
         assert!(cfg.bar.enabled);
         assert_eq!(cfg.bar.position, "top");
+    }
+
+    #[test]
+    fn configs_from_before_driftwm_effects_keep_the_defaults() {
+        let cfg: Config = serde_json::from_str("{}").unwrap();
+        assert_eq!(cfg.driftwm_effects, crate::driftwm::EffectsState::default());
+        let cfg: Config = serde_json::from_str(r#"{"driftwm_effects":{"shader":{"mode":"bubble"}}}"#).unwrap();
+        assert_eq!(cfg.driftwm_effects.shader.mode, "bubble");
+        assert_eq!(cfg.driftwm_effects.shader.intensity, 0.35);
+        assert_eq!(cfg.driftwm_effects.color, crate::driftwm::ColorSettings::default());
     }
 
     #[test]
