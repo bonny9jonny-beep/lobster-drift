@@ -29,6 +29,7 @@ pub struct ColorSettings {
     pub gamma: f32,
     pub dither: bool,
     pub sdr_white: f32,
+    pub color_space: String,
 }
 
 impl Default for ColorSettings {
@@ -39,6 +40,7 @@ impl Default for ColorSettings {
             gamma: 1.0,
             dither: true,
             sdr_white: 1.0,
+            color_space: "srgb".into(),
         }
     }
 }
@@ -87,8 +89,11 @@ pub struct EffectsState {
     pub shader: ShaderSettings,
 }
 
-fn color_request(settings: &ColorSettings) -> String {
-    serde_json::json!({"set_color": settings}).to_string()
+fn color_request(settings: &ColorSettings) -> Result<String, String> {
+    if !matches!(settings.color_space.as_str(), "srgb" | "dci_p3") {
+        return Err(format!("unknown driftwm color space: {}", settings.color_space));
+    }
+    Ok(serde_json::json!({"set_color": settings}).to_string())
 }
 
 fn physics_request(settings: &PhysicsSettings) -> String {
@@ -103,7 +108,7 @@ fn shader_request(settings: &ShaderSettings) -> Result<String, String> {
 }
 
 pub fn set_color(settings: &ColorSettings) -> Result<(), String> {
-    request(&color_request(settings)).map(|_| ())
+    request(&color_request(settings)?).map(|_| ())
 }
 
 pub fn set_physics(settings: &PhysicsSettings) -> Result<(), String> {
@@ -539,6 +544,7 @@ mod tests {
         assert_eq!(effects.color.saturation, 1.08);
         assert_eq!(effects.color.contrast, 1.04);
         assert!(effects.color.dither);
+        assert_eq!(effects.color.color_space, "srgb");
         assert_eq!(effects.physics.restitution, 0.35);
         assert!(!effects.physics.enabled);
         assert_eq!(effects.shader.mode, "none");
@@ -548,9 +554,10 @@ mod tests {
     #[test]
     fn effect_requests_use_the_contract_names() {
         let effects = EffectsState::default();
-        let color: Value = serde_json::from_str(&color_request(&effects.color)).unwrap();
+        let color: Value = serde_json::from_str(&color_request(&effects.color).unwrap()).unwrap();
         assert!((color["set_color"]["saturation"].as_f64().unwrap() - 1.08).abs() < 0.000001);
         assert_eq!(color["set_color"]["dither"], true);
+        assert_eq!(color["set_color"]["color_space"], "srgb");
         let physics: Value = serde_json::from_str(&physics_request(&effects.physics)).unwrap();
         assert!((physics["set_physics"]["restitution"].as_f64().unwrap() - 0.35).abs() < 0.000001);
         let shader: Value = serde_json::from_str(&shader_request(&ShaderSettings { mode: "bubble".into(), intensity: 0.5 }).unwrap()).unwrap();
@@ -571,6 +578,8 @@ mod tests {
     fn rejects_unknown_shader_modes() {
         let settings = ShaderSettings { mode: "unknown".into(), intensity: 0.35 };
         assert!(shader_request(&settings).is_err());
+        let color = ColorSettings { color_space: "unknown".into(), ..ColorSettings::default() };
+        assert!(color_request(&color).is_err());
     }
 
     /// Live check against a running driftwm: `DRIFTWM_SOCKET=... cargo test -p lobster-common -- --ignored driftwm`.

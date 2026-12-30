@@ -150,6 +150,10 @@ pub enum IpcCommand {
     #[serde(rename = "canvas")]
     Canvas(CanvasAction),
 
+    /// Persist and apply DriftWM color, physics, and shader settings.
+    #[serde(rename = "driftwm_effects")]
+    DriftWmEffects(crate::driftwm::EffectsState),
+
     #[serde(rename = "keybinds")]
     Keybinds(KeybindsAction),
 
@@ -789,6 +793,11 @@ mod tests {
         let canvas_str = serde_json::to_string(&canvas_cmd).unwrap();
         let canvas_deser: IpcCommand = serde_json::from_str(&canvas_str).unwrap();
         assert_eq!(canvas_cmd, canvas_deser);
+
+        let effects_cmd = IpcCommand::DriftWmEffects(crate::driftwm::EffectsState::default());
+        let effects_str = serde_json::to_string(&effects_cmd).unwrap();
+        let effects_deser: IpcCommand = serde_json::from_str(&effects_str).unwrap();
+        assert_eq!(effects_cmd, effects_deser);
     }
 
     #[test]

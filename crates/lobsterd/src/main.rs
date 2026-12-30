@@ -916,6 +916,12 @@ fn handle_client(mut stream: UnixStream, state: Arc<Mutex<DaemonState>>) {
                 Ok(n) => IpcResponse::Ok(Some(format!("arranged {n} windows"))),
                 Err(e) => IpcResponse::Error(e),
             },
+            Ok(IpcCommand::DriftWmEffects(effects)) => {
+                let mut st = lock_state(&state);
+                st.config.driftwm_effects = effects;
+                save_and_apply_config(&mut st);
+                IpcResponse::Ok(None)
+            }
             Ok(IpcCommand::Timer(action)) => {
                 let t = timer_action(action);
                 IpcResponse::Ok(serde_json::to_string(&t).ok())

@@ -68,6 +68,8 @@ pub enum StatusRequest {
     ForgetBluetooth(String),
     /// Forwarded to lobsterd (silent, caffeinate, dismiss, clear).
     Daemon(IpcCommand),
+    /// Coalesced DriftWM effect changes, persisted and applied by lobsterd.
+    DriftWmEffects(lobster_common::driftwm::EffectsState),
     /// Copy text to the clipboard without recording it in clipboard history.
     Copy(String),
     RefreshAll,
@@ -177,11 +179,13 @@ fn worker(waker: Waker, out: Sender<StatusSnapshot>, req_rx: Receiver<StatusRequ
         // Drain everything queued and keep only the latest slider values.
         let mut volume = None;
         let mut brightness = None;
+        let mut effects = None;
         let mut others = Vec::new();
         for req in std::iter::once(first).chain(req_rx.try_iter()) {
             match req {
                 StatusRequest::SetVolume(v) => volume = Some(v),
                 StatusRequest::SetBrightness(v) => brightness = Some(v),
+                StatusRequest::DriftWmEffects(state) => effects = Some(state),
                 other => others.push(other),
             }
         }
@@ -192,6 +196,12 @@ fn worker(waker: Waker, out: Sender<StatusSnapshot>, req_rx: Receiver<StatusRequ
         if let Some(v) = brightness {
             if lobster_common::hardware::set_brightness(v).is_ok() {
                 snap.brightness = Some(v);
+            }
+        }
+        if let Some(effects) = effects {
+            let command = IpcCommand::DriftWmEffects(effects);
+            if let Err(e) = lobster_common::ipc::request(&command) {
+                eprintln!("[lobster-ui/status] driftwm effects: {e}");
             }
         }
         let mut full_refresh = false;
@@ -222,7 +232,7 @@ fn background(again: &Sender<StatusRequest>, f: impl FnOnce() + Send + 'static) 
 /// Handle one request; true when a full refresh should follow.
 fn handle(req: StatusRequest, ops: &Arc<Mutex<Ops>>, again: &Sender<StatusRequest>, bus: Option<&Arc<Bus>>) -> bool {
     match req {
-        StatusRequest::SetVolume(_) | StatusRequest::SetBrightness(_) => false,
+        StatusRequest::SetVolume(_) | StatusRequest::SetBrightness(_) | StatusRequest::DriftWmEffects(_) => false,
         StatusRequest::RefreshAll => true,
         StatusRequest::SetDefaultSink(id) => {
             let _ = lobster_common::network::set_default_sink(&id);

@@ -472,7 +472,7 @@ pub struct Config {
     #[serde(default)]
     pub display_output: String,
 
-    /// Control Centre tiles shown: network, bluetooth, vpn, notifications, caffeine.
+    /// Control Centre tiles shown: network, bluetooth, vpn, notifications, caffeine, effects, etc.
     #[serde(default = "default_nc_tiles")]
     pub nc_tiles: Vec<String>,
     /// The secret agent stores what is typed in VPN prompts in the connection.
@@ -508,7 +508,7 @@ pub fn default_web_search() -> String {
 }
 
 pub fn default_nc_tiles() -> Vec<String> {
-    ["network", "bluetooth", "vpn", "notifications", "caffeine", "game"].iter().map(|s| s.to_string()).collect()
+    ["network", "bluetooth", "vpn", "notifications", "caffeine", "game", "effects"].iter().map(|s| s.to_string()).collect()
 }
 
 fn default_download_dir() -> String {
