@@ -2,6 +2,26 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
+#[serde(default)]
+pub struct ShellEffectsConfig {
+    pub spring_bounce: f32,
+    pub glass_intensity: f32,
+    pub dither_intensity: f32,
+    pub accent: String,
+}
+
+impl Default for ShellEffectsConfig {
+    fn default() -> Self {
+        Self {
+            spring_bounce: 0.35,
+            glass_intensity: 0.65,
+            dither_intensity: 0.35,
+            accent: "auto".to_string(),
+        }
+    }
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct Config {
     #[serde(default = "default_idle_timeout")]
@@ -153,6 +173,9 @@ pub struct Config {
 
     #[serde(default)]
     pub driftwm_effects: crate::driftwm::EffectsState,
+
+    #[serde(default)]
+    pub shell_effects: ShellEffectsConfig,
 
     #[serde(default)]
     pub search_include_hidden: bool,
@@ -1252,6 +1275,7 @@ impl Default for Config {
             matugen_scheme: default_matugen_scheme(),
             ui_theme: String::new(),
             driftwm_effects: crate::driftwm::EffectsState::default(),
+            shell_effects: ShellEffectsConfig::default(),
             search_include_hidden: false,
             search_max_file_results: default_max_results(),
             depth_enabled: false,
@@ -1575,6 +1599,15 @@ mod tests {
         assert_eq!(cfg.driftwm_effects.shader.mode, "bubble");
         assert_eq!(cfg.driftwm_effects.shader.intensity, 0.35);
         assert_eq!(cfg.driftwm_effects.color, crate::driftwm::ColorSettings::default());
+    }
+
+    #[test]
+    fn configs_from_before_shell_effects_keep_the_defaults() {
+        let cfg: Config = serde_json::from_str("{}").unwrap();
+        assert_eq!(cfg.shell_effects, ShellEffectsConfig::default());
+        let cfg: Config = serde_json::from_str(r#"{"shell_effects":{"spring_bounce":0.8}}"#).unwrap();
+        assert_eq!(cfg.shell_effects.spring_bounce, 0.8);
+        assert_eq!(cfg.shell_effects.glass_intensity, ShellEffectsConfig::default().glass_intensity);
     }
 
     #[test]

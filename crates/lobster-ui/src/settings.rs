@@ -1057,6 +1057,7 @@ pub struct SettingsView {
     /// `wallpaper-depth.py status` asked this time (it starts Python and nvidia-smi: only
     /// when the row can be seen).
     depth_asked: bool,
+    compositor_generation: u64,
     /// The Calendars row's state.
     cals: crate::settings_calendars::Calendars,
     pending_edit_mode: bool,
@@ -1091,6 +1092,8 @@ impl SettingsView {
         let (pick_tx, pick_rx) = std::sync::mpsc::channel();
         let (hide_tx, hide_rx) = std::sync::mpsc::channel();
         refresh_index_time(waker.clone());
+        let compositor_waker = waker.clone();
+        lobster_common::compositor::probe_async(move || compositor_waker.wake());
         SettingsView {
             rows: rows(),
             baseline: config.clone(),
@@ -1150,6 +1153,7 @@ impl SettingsView {
             content_h: 0.0,
             search: Default::default(),
             depth_asked: false,
+            compositor_generation: lobster_common::compositor::generation(),
             search_focus: false,
             search_rect: Rect::default(),
             last_palette: None,
@@ -1210,6 +1214,11 @@ impl SettingsView {
             refresh_depth_status(self.waker.clone());
         }
         let mut changed = DEPTH_STATUS_NEW.swap(false, std::sync::atomic::Ordering::SeqCst);
+        let compositor_generation = lobster_common::compositor::generation();
+        if compositor_generation != self.compositor_generation {
+            self.compositor_generation = compositor_generation;
+            changed = true;
+        }
         let tab = PENDING_TAB.swap(usize::MAX, std::sync::atomic::Ordering::SeqCst);
         if tab < TABS.len() {
             self.commit_edit();

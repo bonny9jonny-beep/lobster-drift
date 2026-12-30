@@ -8,7 +8,11 @@ const SWITCH_H: f64 = 44.0;
 impl NcView {
     pub(super) fn draw_effects(&mut self, cr: *mut Cairo, r: Rect, p: &Pal) {
         if !lobster_common::driftwm::available() {
-            self.empty_state(cr, r, "monitor", true, "DriftWM is not running", p);
+            self.empty_state(cr, r, "monitor", true, "Compositor window effects are unavailable", p);
+            return;
+        }
+        if let Some(note) = lobster_common::compositor::window_effects_note() {
+            self.empty_state(cr, r, "monitor", true, note, p);
             return;
         }
         self.scrolled(cr, TAB_EFFECTS, r, |v, y| v.effects_content(cr, r, y, p));
@@ -21,7 +25,7 @@ impl NcView {
             r.x,
             y,
             28.0,
-            "DriftWM",
+            "Window Effects",
             &font(16.0, "Bold"),
             p.fg,
             Some(r.w),
@@ -31,7 +35,7 @@ impl NcView {
             r.x,
             y + 27.0,
             20.0,
-            "Color, physics and window effects",
+            "Compositor shaders, physics and SDR color",
             &font(12.0, ""),
             alpha(p.fg, 0.65),
             Some(r.w),
@@ -352,6 +356,9 @@ impl NcView {
     }
 
     pub(super) fn driftwm_activate(&mut self, hit: Hit) {
+        if !lobster_common::compositor::window_effects_available() {
+            return;
+        }
         match hit {
             Hit::DriftShader(i) => {
                 self.driftwm_effects.shader.mode = ["none", "wobbly", "bubble", "crisp_sdr"]
@@ -375,6 +382,9 @@ impl NcView {
     }
 
     pub(super) fn driftwm_drag(&mut self, hit: Hit, x: f64) {
+        if !lobster_common::compositor::window_effects_available() {
+            return;
+        }
         let Some(rect) = self.hit_rect(hit) else {
             return;
         };
@@ -397,6 +407,9 @@ impl NcView {
     }
 
     fn driftwm_changed(&mut self) {
+        if !lobster_common::compositor::window_effects_available() {
+            return;
+        }
         self.driftwm_effects_dirty = true;
         self.driftwm_effects_rx = None;
         let effects = self.driftwm_effects.clone();

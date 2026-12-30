@@ -44,6 +44,41 @@ pub(crate) fn rows() -> Vec<Row> {
     out
 }
 
+fn window_shaders() -> bool {
+    lobster_common::compositor::capabilities().has_shaders
+}
+
+fn window_physics() -> bool {
+    lobster_common::compositor::capabilities().has_window_physics
+}
+
+fn window_color() -> bool {
+    lobster_common::compositor::capabilities().has_color_controls
+}
+
+fn window_checking() -> bool {
+    lobster_common::driftwm::available()
+        && lobster_common::compositor::probe_state() == lobster_common::compositor::ProbeState::Unknown
+}
+
+fn window_unavailable() -> bool {
+    lobster_common::driftwm::available()
+        && lobster_common::compositor::probe_state() == lobster_common::compositor::ProbeState::Unavailable
+}
+
+fn window_empty() -> bool {
+    lobster_common::driftwm::available()
+        && lobster_common::compositor::probe_state() == lobster_common::compositor::ProbeState::Ready
+        && !lobster_common::compositor::window_effects_available()
+}
+
+fn window_section() -> bool {
+    lobster_common::compositor::window_effects_available()
+        || window_checking()
+        || window_unavailable()
+        || window_empty()
+}
+
 fn rows_tab0() -> Vec<Row> {
     use Control::*;
     vec![
@@ -92,41 +127,58 @@ fn rows_tab0() -> Vec<Row> {
             control: Slider { min: 0.2, max: 1.0, step: 0.01, get: |c| c.background_opacity as f64, set: |c, v| c.background_opacity = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
         Row { tab: 0, title: "Window Corner Radius", subtitle: "Corner rounding of every card.", visible: always,
             control: Slider { min: 0.0, max: 36.0, step: 1.0, get: |c| c.window_radius as f64, set: |c, v| c.window_radius = v as u32, fmt: |v| format!("{:.0} px", v) } },
-        Row { tab: 0, title: "DriftWM Effects", subtitle: "", visible: |_| lobster_common::driftwm::available(), control: Heading },
-        Row { tab: 0, title: "Window Shader", subtitle: "DriftWM shader and window visual effect, chosen like a theme.", visible: |_| lobster_common::driftwm::available(),
+        heading(0, "Shell Effects"),
+        Row { tab: 0, title: "Spring Bounce", subtitle: "Overshoot and damping for shell popups, notifications and launcher entries.", visible: always,
+            control: Slider { min: 0.0, max: 1.0, step: 0.05, get: |c| c.shell_effects.spring_bounce as f64, set: |c, v| c.shell_effects.spring_bounce = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
+        Row { tab: 0, title: "Glass Intensity", subtitle: "Alpha glass and sheen for shell surfaces, with a solid fallback when blur is unavailable.", visible: always,
+            control: Slider { min: 0.0, max: 1.0, step: 0.05, get: |c| c.shell_effects.glass_intensity as f64, set: |c, v| c.shell_effects.glass_intensity = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
+        Row { tab: 0, title: "Surface Dither", subtitle: "Subtle static noise on shell surfaces to reduce dark gradient banding.", visible: always,
+            control: Slider { min: 0.0, max: 1.0, step: 0.05, get: |c| c.shell_effects.dither_intensity as f64, set: |c, v| c.shell_effects.dither_intensity = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
+        Row { tab: 0, title: "Shell Accent", subtitle: "Accent for shell controls; Auto follows the active colour theme.", visible: always,
+            control: Combo {
+                options: |_| crate::settings::opts(&[("Auto", "auto"), ("Lobster", "#e6a8ff"), ("Mint", "#78e6ae"), ("Sky", "#8ab4f8"), ("Coral", "#ffb4ab")]),
+                get: |c| c.shell_effects.accent.clone(),
+                set: |c, v| c.shell_effects.accent = v.to_string(),
+                fonts: false,
+            } },
+        Row { tab: 0, title: "Window Effects", subtitle: "", visible: |_| window_section(), control: Heading },
+        Row { tab: 0, title: "", subtitle: "Checking compositor window effects…", visible: |_| window_checking(), control: Note },
+        Row { tab: 0, title: "", subtitle: "Compositor window effects are unavailable; shell effects remain active.", visible: |_| window_unavailable(), control: Note },
+        Row { tab: 0, title: "", subtitle: "This compositor does not expose window effects.", visible: |_| window_empty(), control: Note },
+        Row { tab: 0, title: "Window Shader", subtitle: "Compositor shader and window visual effect, chosen like a theme.", visible: |_| window_shaders(),
             control: Combo {
                 options: |_| crate::settings::opts(&[("None", "none"), ("Wobbly", "wobbly"), ("Bubble", "bubble"), ("Crisp SDR", "crisp_sdr")]),
                 get: |c| c.driftwm_effects.shader.mode.clone(),
                 set: |c, v| c.driftwm_effects.shader.mode = v.to_string(),
                 fonts: false,
             } },
-        Row { tab: 0, title: "Shader Intensity", subtitle: "Strength of the selected DriftWM shader.", visible: |c| lobster_common::driftwm::available() && c.driftwm_effects.shader.mode != "none",
+        Row { tab: 0, title: "Shader Intensity", subtitle: "Strength of the selected compositor shader.", visible: |c| window_shaders() && c.driftwm_effects.shader.mode != "none",
             control: Slider { min: 0.0, max: 1.0, step: 0.05, get: |c| c.driftwm_effects.shader.intensity as f64, set: |c, v| c.driftwm_effects.shader.intensity = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
-        Row { tab: 0, title: "Window Physics", subtitle: "Spring motion and elastic collisions between DriftWM windows.", visible: |_| lobster_common::driftwm::available(),
+        Row { tab: 0, title: "Window Physics", subtitle: "Spring motion and elastic collisions between compositor windows.", visible: |_| window_physics(),
             control: Switch(|c| c.driftwm_effects.physics.enabled, |c, v| c.driftwm_effects.physics.enabled = v) },
-        Row { tab: 0, title: "Bounciness", subtitle: "Elastic collision and output-bound bounce strength.", visible: |c| lobster_common::driftwm::available() && c.driftwm_effects.physics.enabled,
+        Row { tab: 0, title: "Bounciness", subtitle: "Elastic collision and output-bound bounce strength.", visible: |c| window_physics() && c.driftwm_effects.physics.enabled,
             control: Slider { min: 0.0, max: 1.0, step: 0.05, get: |c| c.driftwm_effects.physics.restitution as f64, set: |c, v| c.driftwm_effects.physics.restitution = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
-        Row { tab: 0, title: "Physics Damping", subtitle: "How quickly window motion slows down.", visible: |c| lobster_common::driftwm::available() && c.driftwm_effects.physics.enabled,
+        Row { tab: 0, title: "Physics Damping", subtitle: "How quickly window motion slows down.", visible: |c| window_physics() && c.driftwm_effects.physics.enabled,
             control: Slider { min: 0.0, max: 20.0, step: 0.5, get: |c| c.driftwm_effects.physics.damping as f64, set: |c, v| c.driftwm_effects.physics.damping = v as f32, fmt: |v| format!("{:.1}", v) } },
-        Row { tab: 0, title: "Window Gap", subtitle: "Minimum gap used by DriftWM window collisions.", visible: |c| lobster_common::driftwm::available() && c.driftwm_effects.physics.enabled,
+        Row { tab: 0, title: "Window Gap", subtitle: "Minimum gap used by compositor window collisions.", visible: |c| window_physics() && c.driftwm_effects.physics.enabled,
             control: Slider { min: 0.0, max: 64.0, step: 1.0, get: |c| c.driftwm_effects.physics.gap as f64, set: |c, v| c.driftwm_effects.physics.gap = v as f32, fmt: |v| format!("{:.0} px", v) } },
-        Row { tab: 0, title: "SDR Color", subtitle: "", visible: |_| lobster_common::driftwm::available(), control: Heading },
-        Row { tab: 0, title: "Color Space", subtitle: "sRGB for typical panels, or DCI-P3 for a P3-capable output.", visible: |_| lobster_common::driftwm::available(),
+        Row { tab: 0, title: "Window Color", subtitle: "", visible: |_| window_color(), control: Heading },
+        Row { tab: 0, title: "Color Space", subtitle: "sRGB for typical panels, or DCI-P3 for a P3-capable output.", visible: |_| window_color(),
             control: Combo {
                 options: |_| crate::settings::opts(&[("sRGB", "srgb"), ("DCI-P3", "dci_p3")]),
                 get: |c| c.driftwm_effects.color.color_space.clone(),
                 set: |c, v| c.driftwm_effects.color.color_space = v.to_string(),
                 fonts: false,
             } },
-        Row { tab: 0, title: "Saturation", subtitle: "DriftWM SDR output saturation.", visible: |_| lobster_common::driftwm::available(),
+        Row { tab: 0, title: "Saturation", subtitle: "Compositor SDR output saturation.", visible: |_| window_color(),
             control: Slider { min: 0.0, max: 2.0, step: 0.01, get: |c| c.driftwm_effects.color.saturation as f64, set: |c, v| c.driftwm_effects.color.saturation = v as f32, fmt: |v| format!("{:.2}x", v) } },
-        Row { tab: 0, title: "Contrast", subtitle: "DriftWM SDR output contrast.", visible: |_| lobster_common::driftwm::available(),
+        Row { tab: 0, title: "Contrast", subtitle: "Compositor SDR output contrast.", visible: |_| window_color(),
             control: Slider { min: 0.0, max: 2.0, step: 0.01, get: |c| c.driftwm_effects.color.contrast as f64, set: |c, v| c.driftwm_effects.color.contrast = v as f32, fmt: |v| format!("{:.2}x", v) } },
-        Row { tab: 0, title: "Gamma", subtitle: "DriftWM SDR output gamma.", visible: |_| lobster_common::driftwm::available(),
+        Row { tab: 0, title: "Gamma", subtitle: "Compositor SDR output gamma.", visible: |_| window_color(),
             control: Slider { min: 0.1, max: 5.0, step: 0.05, get: |c| c.driftwm_effects.color.gamma as f64, set: |c, v| c.driftwm_effects.color.gamma = v as f32, fmt: |v| format!("{:.2}", v) } },
-        Row { tab: 0, title: "SDR White", subtitle: "SDR white level for the DriftWM output pipeline.", visible: |_| lobster_common::driftwm::available(),
+        Row { tab: 0, title: "SDR White", subtitle: "SDR white level for the compositor output pipeline.", visible: |_| window_color(),
             control: Slider { min: 0.1, max: 10.0, step: 0.1, get: |c| c.driftwm_effects.color.sdr_white as f64, set: |c, v| c.driftwm_effects.color.sdr_white = v as f32, fmt: |v| format!("{:.1}", v) } },
-        Row { tab: 0, title: "Color Dithering", subtitle: "Ordered dithering to reduce dark gradient banding.", visible: |_| lobster_common::driftwm::available(),
+        Row { tab: 0, title: "Color Dithering", subtitle: "Compositor dithering to reduce dark gradient banding.", visible: |_| window_color(),
             control: Switch(|c| c.driftwm_effects.color.dither, |c, v| c.driftwm_effects.color.dither = v) },
         heading(0, "Motion"),
         Row { tab: 0, title: "Animations", subtitle: "Card open/close and in-card motion, synced to the display refresh.", visible: always,

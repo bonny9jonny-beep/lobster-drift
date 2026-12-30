@@ -75,6 +75,9 @@ pub struct Style {
     pub font_family: String,
     pub animations: bool,
     pub animation_speed: f64,
+    pub spring_bounce: f64,
+    pub glass_intensity: f64,
+    pub dither_intensity: f64,
     pub blur: bool,
     /// Drop shadow under modal cards (shadow.rs).
     pub shadows: bool,
@@ -106,9 +109,15 @@ pub fn away() -> bool {
     AWAY.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+fn valid_hex_color(value: &str) -> bool {
+    let digits = value.strip_prefix('#').unwrap_or(value);
+    digits.len() == 6 && digits.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
 impl Style {
     pub fn new(cfg: &Config, theme: &Theme) -> Self {
-        let opacity = (cfg.background_opacity as f64).clamp(0.2, 1.0);
+        let glass = (cfg.shell_effects.glass_intensity as f64).clamp(0.0, 1.0);
+        let opacity = ((cfg.background_opacity as f64) * (1.0 - 0.10 * glass)).clamp(0.2, 1.0);
         let font_family = if cfg.global_font.trim().is_empty() || cfg.global_font == "System Default" {
             "Inter, Sans".to_string()
         } else {
@@ -119,11 +128,16 @@ impl Style {
         let mut border = mix(hex_to_rgba(&theme.outline_variant, 1.0), (1.0, 1.0, 1.0, 1.0), 0.45);
         border.3 = 0.38;
         let fg = mix(hex_to_rgba(&theme.on_background, 1.0), (1.0, 1.0, 1.0, 1.0), 0.18);
-        let accent = mix(
+        let theme_accent = mix(
             mix(hex_to_rgba(&theme.primary, 1.0), hex_to_rgba(&theme.secondary, 1.0), 0.35),
             (1.0, 1.0, 1.0, 1.0),
             0.22,
         );
+        let accent = if valid_hex_color(&cfg.shell_effects.accent) {
+            hex_to_rgba(&cfg.shell_effects.accent, 1.0)
+        } else {
+            theme_accent
+        };
         Self {
             card_bg: card,
             card_border: border,
@@ -133,6 +147,9 @@ impl Style {
             font_family,
             animations: cfg.animations_enabled && !game_mode(),
             animation_speed: (cfg.animation_speed as f64).clamp(0.25, 4.0),
+            spring_bounce: (cfg.shell_effects.spring_bounce as f64).clamp(0.0, 1.0),
+            glass_intensity: glass,
+            dither_intensity: (cfg.shell_effects.dither_intensity as f64).clamp(0.0, 1.0),
             blur: cfg.blur_enabled && !game_mode(),
             shadows: cfg.shadows_enabled,
             dim_enabled: cfg.dim_enabled,
@@ -144,6 +161,10 @@ impl Style {
     /// Factor applied to animation time (the global speed), or None when animations are off.
     pub fn time_scale(&self) -> Option<f64> {
         self.animations.then_some(self.animation_speed)
+    }
+
+    pub fn spring_damping(&self, strength: f64) -> f64 {
+        (1.0 - strength * self.spring_bounce).clamp(0.55, 1.0)
     }
 
     /// Scale a nominal duration by the global speed; 0 when animations are off.
@@ -166,14 +187,95 @@ impl Style {
     }
 }
 
+struct DitherPattern {
+    pattern: *mut std::ffi::c_void,
+    surface: *mut crate::cairo_backend::CairoSurface,
+}
+
+impl Drop for DitherPattern {
+    fn drop(&mut self) {
+        unsafe {
+            crate::cairo_backend::cairo_pattern_destroy(self.pattern);
+            crate::cairo_backend::cairo_surface_destroy(self.surface);
+        }
+    }
+}
+
+thread_local! {
+    static DITHER_PATTERN: std::cell::RefCell<Option<DitherPattern>> = const { std::cell::RefCell::new(None) };
+}
+
+fn dither_pattern() -> *mut std::ffi::c_void {
+    DITHER_PATTERN.with(|slot| {
+        let existing = slot.borrow().as_ref().map(|p| p.pattern);
+        if let Some(pattern) = existing {
+            return pattern;
+        }
+        use crate::cairo_backend as cb;
+        let surface = unsafe { cb::cairo_image_surface_create(cb::CAIRO_FORMAT_ARGB32, 8, 8) };
+        if surface.is_null() {
+            return std::ptr::null_mut();
+        }
+        let data = unsafe { cb::cairo_image_surface_get_data(surface) };
+        let stride = unsafe { cb::cairo_image_surface_get_stride(surface) } as usize;
+        for y in 0..8 {
+            for x in 0..8 {
+                let hash = (x as u32).wrapping_mul(0x9e3779b1) ^ (y as u32).wrapping_mul(0x85ebca6b);
+                let alpha = 16 + (hash & 31);
+                let pixel = (alpha << 24) | (alpha << 16) | (alpha << 8) | alpha;
+                unsafe {
+                    std::ptr::write_unaligned(data.add(y * stride + x * 4) as *mut u32, pixel);
+                }
+            }
+        }
+        unsafe { cb::cairo_surface_mark_dirty(surface) };
+        let pattern = unsafe { cb::cairo_pattern_create_for_surface(surface) };
+        if pattern.is_null() {
+            unsafe { cb::cairo_surface_destroy(surface) };
+            return std::ptr::null_mut();
+        }
+        unsafe { cb::cairo_pattern_set_extend(pattern, cb::CAIRO_EXTEND_REPEAT) };
+        *slot.borrow_mut() = Some(DitherPattern { pattern, surface });
+        pattern
+    })
+}
+
+fn dither_surface(
+    cr: *mut crate::cairo_backend::Cairo,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    radius: f64,
+    intensity: f64,
+) {
+    if intensity <= 0.001 || w <= 0.0 || h <= 0.0 {
+        return;
+    }
+    use crate::cairo_backend as cb;
+    let pattern = dither_pattern();
+    if pattern.is_null() {
+        return;
+    }
+    unsafe {
+        cb::cairo_save(cr);
+        cb::rounded_rect_path(cr, x, y, w, h, radius);
+        cb::cairo_clip(cr);
+        cb::cairo_set_source(cr, pattern);
+        cb::cairo_paint_with_alpha(cr, 0.12 * intensity.clamp(0.0, 1.0));
+        cb::cairo_restore(cr);
+    }
+}
+
 /// Card background shared by the modal cards: the tinted fill, a soft sheen at the top (light
 /// falling on glass) and a hairline border that is lighter on the top edge.
 pub fn card_surface(cr: *mut crate::cairo_backend::Cairo, x: f64, y: f64, w: f64, h: f64, style: &Style) {
     use crate::cairo_backend as cb;
     let r = style.radius;
     cb::fill_rounded_rect(cr, x, y, w, h, r, style.card_bg);
-    let sheen = (1.0, 1.0, 1.0, 0.055);
+    let sheen = (1.0, 1.0, 1.0, 0.055 * style.glass_intensity);
     cb::fill_rounded_rect_gradient(cr, x, y, w, h, r, sheen, (1.0, 1.0, 1.0, 0.0), 0.0, (160.0 / h.max(1.0)).min(0.45));
+    dither_surface(cr, x, y, w, h, r, style.dither_intensity);
     card_edge(cr, x, y, w, h, style);
 }
 
@@ -210,40 +312,7 @@ impl Pose {
     pub const REST: Pose = Pose { tx: 0.0, ty: 0.0, scale: 1.0, alpha: 1.0, shown: 1.0, done: true };
 }
 
-/// A damped harmonic spring with unit mass, evaluated in closed form so a transition is a pure
-/// function of wall-clock time (no per-frame integration).
-#[derive(Clone, Copy, Debug)]
-pub struct Spring {
-    omega: f64,
-    zeta: f64,
-}
-
-impl Spring {
-    /// `response`: seconds per (undamped) oscillation; `damping`: damping ratio.
-    pub fn new((response, damping): (f64, f64)) -> Spring {
-        Spring { omega: std::f64::consts::TAU / response.max(1e-3), zeta: damping.max(0.05) }
-    }
-
-    /// Displacement from the target and velocity after `t` seconds, starting at displacement
-    /// `d0` with velocity `v0`.
-    pub fn eval(&self, d0: f64, v0: f64, t: f64) -> (f64, f64) {
-        let w = self.omega;
-        if self.zeta < 1.0 {
-            let a = self.zeta * w;
-            let wd = w * (1.0 - self.zeta * self.zeta).sqrt();
-            let b = (v0 + a * d0) / wd;
-            let (s, c) = (wd * t).sin_cos();
-            let e = (-a * t).exp();
-            let d = e * (d0 * c + b * s);
-            let v = e * (-a * (d0 * c + b * s) + (-d0 * wd * s + b * wd * c));
-            (d, v)
-        } else {
-            let b = v0 + w * d0;
-            let e = (-w * t).exp();
-            (e * (d0 + b * t), e * (b - w * (d0 + b * t)))
-        }
-    }
-}
+pub use lobster_common::anim::BubbleSpring as Spring;
 
 /// A value that follows its target on a spring and keeps its velocity when the target changes
 /// mid-flight (OSD slide and level bar). Wall-clock based like Transition.
@@ -445,7 +514,7 @@ const STAGGER_RISE: f64 = 12.0;
 
 thread_local! {
     /// When the opening card's first frame was shown, and the animation speed.
-    static ENTRANCE: std::cell::Cell<Option<(Instant, f64)>> = const { std::cell::Cell::new(None) };
+    static ENTRANCE: std::cell::Cell<Option<(Instant, f64, f64)>> = const { std::cell::Cell::new(None) };
     /// Set by anything drawn this frame that is still moving (stagger rows, scrollers, glides,
     /// fades); read by the frame loop so the card keeps re-rendering its content.
     static ANIM_PENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -453,18 +522,21 @@ thread_local! {
 
 /// Start the row entrance of the card that is opening (call when its first frame is shown).
 pub fn begin_entrance(style: &Style) {
-    ENTRANCE.with(|e| e.set(style.time_scale().map(|k| (Instant::now(), k))));
+    ENTRANCE.with(|e| e.set(style.time_scale().map(|k| (Instant::now(), k, style.spring_bounce))));
 }
 
 /// Opacity and downward offset of row `index` of the opening card ((1, 0) once settled).
 pub fn stagger(index: usize) -> (f64, f64) {
-    let Some((start, k)) = ENTRANCE.with(|e| e.get()) else { return (1.0, 0.0) };
+    let Some((start, k, bounce)) = ENTRANCE.with(|e| e.get()) else { return (1.0, 0.0) };
     let ms = start.elapsed().as_secs_f64() * 1000.0 * k - index.min(STAGGER_ROWS) as f64 * STAGGER_STEP_MS;
-    let t = (ms / STAGGER_ROW_MS).clamp(0.0, 1.0);
-    if t < 1.0 {
+    let damping = (1.0 - 0.5 * bounce).clamp(0.55, 1.0);
+    let spring = lobster_common::anim::BubbleSpring::new((STAGGER_ROW_MS / 1000.0, damping));
+    let (displacement, velocity) = spring.eval(-1.0, 0.0, ms.max(0.0) / 1000.0);
+    let settled = spring.settled(displacement, velocity, 0.001);
+    if !settled {
         keep_animating();
     }
-    let e = 1.0 - (1.0 - t).powi(4);
+    let e = if settled { 1.0 } else { (1.0 + displacement).clamp(0.0, 1.0) };
     (e, STAGGER_RISE * (1.0 - e))
 }
 
@@ -731,7 +803,7 @@ impl Glide {
     fn axis(v: &mut Option<SpringValue>, to: f64, style: &Style) -> f64 {
         let s = v.get_or_insert_with(|| SpringValue::new(to));
         if (s.target() - to).abs() > 1e-6 {
-            s.set(to, SPRING_GLIDE, style);
+            s.set(to, (SPRING_GLIDE.0, style.spring_damping(0.4)), style);
         }
         s.animated(0.2)
     }

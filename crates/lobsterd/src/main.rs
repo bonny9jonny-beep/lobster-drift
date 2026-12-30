@@ -803,11 +803,29 @@ fn apply_phone(cfg: &Config) {
 fn apply_driftwm_effects(cfg: &Config) {
     let effects = cfg.driftwm_effects.clone();
     thread::spawn(move || {
-        if !lobster_common::driftwm::available() {
+        if lobster_common::compositor::probe_state()
+            == lobster_common::compositor::ProbeState::Unknown
+        {
+            let _ = lobster_common::compositor::probe();
+        }
+        let capabilities = lobster_common::compositor::capabilities();
+        if !capabilities.any() {
             return;
         }
-        if let Err(e) = lobster_common::driftwm::apply_effects(&effects) {
-            eprintln!("[lobsterd] applying driftwm effects failed: {e}");
+        let applied = (|| -> Result<(), String> {
+            if capabilities.has_color_controls {
+                lobster_common::driftwm::set_color(&effects.color)?;
+            }
+            if capabilities.has_window_physics {
+                lobster_common::driftwm::set_physics(&effects.physics)?;
+            }
+            if capabilities.has_shaders {
+                lobster_common::driftwm::set_shader(&effects.shader)?;
+            }
+            Ok(())
+        })();
+        if let Err(e) = applied {
+            eprintln!("[lobsterd] applying compositor effects failed: {e}");
         }
     });
 }

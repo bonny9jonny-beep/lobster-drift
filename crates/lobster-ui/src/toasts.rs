@@ -12,6 +12,7 @@
 
 use std::time::{Duration, Instant};
 
+use lobster_common::anim::BubbleSpring;
 use lobster_common::{Config, NotifOverlayMessage, Theme};
 use wayland_client::protocol::{wl_buffer, wl_callback, wl_pointer, wl_shm_pool, wl_surface};
 use wayland_client::{Connection, Dispatch, EventQueue, QueueHandle, WEnum};
@@ -23,7 +24,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::{
 
 use crate::cairo_backend::{self as cb, Cairo};
 use crate::desktop::ShmBuf;
-use crate::ui::{Spring, in_cubic, out_cubic, Rgba, Style};
+use crate::ui::{in_cubic, out_cubic, Rgba, Style};
 use crate::Globals;
 
 const MAX_VISIBLE: usize = 4;
@@ -157,7 +158,7 @@ fn sample(p: &Popup, style: &Style, now: Instant) -> (f64, f64, f64) {
             let x = if duration <= 0.0 {
                 REST_X
             } else {
-                let (displacement, _) = Spring::new((duration / 1000.0, 0.65))
+                let (displacement, _) = BubbleSpring::new((duration / 1000.0, style.spring_damping(0.65)))
                     .eval(HIDDEN_X - REST_X, 0.0, ms / 1000.0);
                 REST_X + displacement
             };
@@ -176,7 +177,16 @@ fn sample(p: &Popup, style: &Style, now: Instant) -> (f64, f64, f64) {
 fn phase_done(p: &Popup, style: &Style, now: Instant) -> bool {
     let ms = now.duration_since(p.phase_start).as_secs_f64() * 1000.0;
     match p.phase {
-        Phase::Entering => ms >= style.duration_ms(380.0),
+        Phase::Entering => {
+            let duration = style.duration_ms(380.0);
+            if duration <= 0.0 {
+                true
+            } else {
+                let spring = BubbleSpring::new((duration / 1000.0, style.spring_damping(0.65)));
+                let (displacement, velocity) = spring.eval(HIDDEN_X - REST_X, 0.0, ms / 1000.0);
+                ms >= duration && spring.settled(displacement, velocity, 0.5)
+            }
+        }
         Phase::Leaving => ms >= style.duration_ms(420.0),
         Phase::Shown => false,
     }
