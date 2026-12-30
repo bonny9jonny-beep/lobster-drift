@@ -72,17 +72,20 @@ driftwm msg action reload-config
 
 ## Визуальные эффекты
 
-Настройки → Look → DriftWM Effects позволяет выбрать шейдер окна (`none`, `wobbly`, `bubble`,
-`crisp_sdr`), настроить его интенсивность, физику окон и SDR-цвет. Там же доступен выбор цветового
-пространства `srgb` или `dci_p3`; DCI-P3 выполняется в shader output pass и требует соответствующе
-управляемой P3-панели. Выбор сохраняется в `~/.config/lobster/config.json`, как тема интерфейса.
-`lobsterd` применяет его при старте и после каждого изменения конфига через IPC driftwm
-(`set_color`, `set_physics`, `set_shader`), без опроса.
+**Shell Effects** работают на любом Wayland-комpositor и не зависят от effects IPC driftwm: spring
+overshoot и damping для popups, уведомлений и launcher entries, alpha glass с solid fallback,
+anti-aliased rounded corners и статичный surface dither. Их настройки находятся в Settings → Look →
+Shell Effects и сохраняются в `~/.config/lobster/config.json`.
 
-Плитка **DriftWM** в Control Centre открывает те же настройки прямо в панели: выбор shader/effects,
-физику, SDR-цвет и dithering. Изменения отправляются в фоновый worker и сохраняются через lobsterd;
-UI-поток не блокируется. Плитку можно включить в настройках Control Centre Tiles. Для этих элементов
-нужен driftwm с поддержкой effects IPC; вне driftwm секция скрыта.
+**Window Effects** — отдельная optional adapter-секция для shader (`none`, `wobbly`, `bubble`,
+`crisp_sdr`), window physics и SDR color. `CompositorBackend` проверяет capabilities один раз при
+старте daemon и при открытии Settings/Control Centre; capability polling не используется. Если stock
+DriftWM не поддерживает effects IPC, только window-level controls скрываются и показывается короткая
+note — shell effects продолжают работать, а сбой не критичен. Команды `set_color`, `set_physics` и
+`set_shader` отправляются только при соответствующем capability flag.
+
+Плитка **DriftWM** в Control Centre использует тот же adapter. DCI-P3 доступен только когда
+compositor сообщает color control и требует соответствующе управляемой P3-панели.
 
 ## Arranging windows
 

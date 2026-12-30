@@ -113,6 +113,7 @@ extern "C" {
     pub fn cairo_get_source(cr: *mut Cairo) -> *mut c_void;
     pub fn cairo_pattern_set_filter(pattern: *mut c_void, filter: i32);
     pub fn cairo_pattern_create_linear(x0: f64, y0: f64, x1: f64, y1: f64) -> *mut c_void;
+    pub fn cairo_pattern_create_for_surface(surface: *mut CairoSurface) -> *mut c_void;
     pub fn cairo_pattern_create_radial(cx0: f64, cy0: f64, r0: f64, cx1: f64, cy1: f64, r1: f64) -> *mut c_void;
     pub fn cairo_pattern_add_color_stop_rgba(pattern: *mut c_void, offset: f64, r: f64, g: f64, b: f64, a: f64);
     pub fn cairo_set_source(cr: *mut Cairo, pattern: *mut c_void);
@@ -537,6 +538,7 @@ pub const CAIRO_FILTER_NEAREST: i32 = 3;
 pub const CAIRO_OPERATOR_DEST_OUT: i32 = 9;
 pub const CAIRO_FILTER_BILINEAR: i32 = 4;
 pub const CAIRO_FILTER_FAST: i32 = 0;
+pub const CAIRO_EXTEND_REPEAT: i32 = 1;
 
 thread_local! {
     static GLOBAL_FONT: std::cell::RefCell<String> = std::cell::RefCell::new(String::from("Inter, Sans"));

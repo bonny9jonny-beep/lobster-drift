@@ -312,6 +312,7 @@ pub struct NcView {
     driftwm_effects: lobster_common::driftwm::EffectsState,
     driftwm_effects_rx: Option<std::sync::mpsc::Receiver<lobster_common::driftwm::EffectsState>>,
     driftwm_effects_dirty: bool,
+    compositor_generation: u64,
     tab: usize,
     page: [Tween; TILES],
     tile_w: [Tween; TILES],
@@ -395,20 +396,9 @@ impl NcView {
         crate::pw_watch::start(waker.clone());
         let config = lobster_common::Config::load();
         let names = config.nc_tiles.clone();
-        let driftwm_effects_rx = if lobster_common::driftwm::available() {
-            let (tx, rx) = std::sync::mpsc::channel();
-            let waker = waker.clone();
-            std::thread::spawn(move || {
-                if let Ok(effects) = lobster_common::driftwm::effect_state() {
-                    if tx.send(effects).is_ok() {
-                        waker.wake();
-                    }
-                }
-            });
-            Some(rx)
-        } else {
-            None
-        };
+        let compositor_waker = waker.clone();
+        lobster_common::compositor::probe_async(move || compositor_waker.wake());
+        let driftwm_effects_rx = None;
         // Shown tiles in the configured order (Settings lets the user drag them).
         let mut tiles: Vec<usize> = Vec::new();
         for id in names.iter().filter_map(|n| TILE_ORDER.iter().find(|(_, t)| t == n).map(|(id, _)| *id)) {
@@ -443,6 +433,7 @@ impl NcView {
             driftwm_effects: config.driftwm_effects,
             driftwm_effects_rx,
             driftwm_effects_dirty: false,
+            compositor_generation: lobster_common::compositor::generation(),
             tab,
             page,
             tile_w,
@@ -500,6 +491,26 @@ impl NcView {
 
     pub fn poll(&mut self) -> bool {
         let mut changed = false;
+        let compositor_generation = lobster_common::compositor::generation();
+        if compositor_generation != self.compositor_generation {
+            self.compositor_generation = compositor_generation;
+            changed = true;
+            if !self.driftwm_effects_dirty
+                && self.driftwm_effects_rx.is_none()
+                && lobster_common::compositor::window_effects_available()
+            {
+                let (tx, rx) = std::sync::mpsc::channel();
+                let waker = self.waker.clone();
+                std::thread::spawn(move || {
+                    if let Ok(effects) = lobster_common::driftwm::effect_state() {
+                        if tx.send(effects).is_ok() {
+                            waker.wake();
+                        }
+                    }
+                });
+                self.driftwm_effects_rx = Some(rx);
+            }
+        }
         if !self.driftwm_effects_dirty {
             match self.driftwm_effects_rx.as_ref().map(|rx| rx.try_recv()) {
                 Some(Ok(effects)) => {
@@ -895,7 +906,7 @@ impl NcView {
                 count: "",
                 selected: self.tab == TAB_EFFECTS,
                 on: false,
-                dimmed: !lobster_common::driftwm::available(),
+                dimmed: !lobster_common::compositor::window_effects_available(),
                 slashed: false,
                 badge: 0,
                 expanded_w: wide,

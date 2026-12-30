@@ -98,3 +98,61 @@ impl SpringAnimation {
         self.elapsed_ms >= self.duration_ms
     }
 }
+
+#[derive(Clone, Copy, Debug)]
+pub struct BubbleSpring {
+    omega: f64,
+    zeta: f64,
+}
+
+impl BubbleSpring {
+    pub fn new((response, damping): (f64, f64)) -> Self {
+        Self {
+            omega: std::f64::consts::TAU / response.max(0.001),
+            zeta: damping.max(0.05),
+        }
+    }
+
+    pub fn eval(&self, d0: f64, v0: f64, t: f64) -> (f64, f64) {
+        let t = t.max(0.0);
+        let w = self.omega;
+        if self.zeta < 1.0 {
+            let a = self.zeta * w;
+            let wd = w * (1.0 - self.zeta * self.zeta).sqrt();
+            let b = (v0 + a * d0) / wd;
+            let (s, c) = (wd * t).sin_cos();
+            let e = (-a * t).exp();
+            let d = e * (d0 * c + b * s);
+            let v = e * (-a * (d0 * c + b * s) + (-d0 * wd * s + b * wd * c));
+            (d, v)
+        } else {
+            let b = v0 + w * d0;
+            let e = (-w * t).exp();
+            (e * (d0 + b * t), e * (b - w * (d0 + b * t)))
+        }
+    }
+
+    pub fn settled(&self, displacement: f64, velocity: f64, epsilon: f64) -> bool {
+        let epsilon = epsilon.max(0.000001);
+        displacement.abs() < epsilon && velocity.abs() < epsilon * 10.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::BubbleSpring;
+
+    #[test]
+    fn underdamped_spring_overshoots_and_settles() {
+        let spring = BubbleSpring::new((0.4, 0.65));
+        assert!((0..300).any(|i| spring.eval(-1.0, 0.0, i as f64 / 300.0).0 > 0.0));
+        let (d, v) = spring.eval(-1.0, 0.0, 5.0);
+        assert!(spring.settled(d, v, 0.0001));
+    }
+
+    #[test]
+    fn critically_damped_spring_does_not_overshoot() {
+        let spring = BubbleSpring::new((0.4, 1.0));
+        assert!((0..300).all(|i| spring.eval(-1.0, 0.0, i as f64 / 300.0).0 <= 0.000001));
+    }
+}
