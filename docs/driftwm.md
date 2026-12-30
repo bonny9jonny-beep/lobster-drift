@@ -70,6 +70,14 @@ driftwm msg action reload-config
 Миникарта масштабирует всё, что видно на холсте, так что при одном окне она показывает окно
 крупно, а при многих — весь холст с отступом.
 
+## Визуальные эффекты
+
+Настройки → Look → DriftWM Effects позволяет выбрать шейдер окна (`none`, `wobbly`, `bubble`,
+`crisp_sdr`), настроить его интенсивность, физику окон и SDR-цвет. Выбор сохраняется в
+`~/.config/lobster/config.json`, как тема интерфейса. `lobsterd` применяет его при старте и после
+каждого изменения конфига через IPC driftwm (`set_color`, `set_physics`, `set_shader`), без опроса.
+Для этих элементов нужен driftwm с поддержкой effects IPC; вне driftwm секция скрыта.
+
 ## Arranging windows
 
 `lobster-ctl canvas arrange` lays out normal driftwm windows in a grid around the active output:

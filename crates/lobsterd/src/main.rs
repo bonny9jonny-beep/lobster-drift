@@ -800,8 +800,21 @@ fn apply_phone(cfg: &Config) {
     });
 }
 
+fn apply_driftwm_effects(cfg: &Config) {
+    let effects = cfg.driftwm_effects.clone();
+    thread::spawn(move || {
+        if !lobster_common::driftwm::available() {
+            return;
+        }
+        if let Err(e) = lobster_common::driftwm::apply_effects(&effects) {
+            eprintln!("[lobsterd] applying driftwm effects failed: {e}");
+        }
+    });
+}
+
 fn apply_config(st: &DaemonState) {
     apply_blur(&st.config);
+    apply_driftwm_effects(&st.config);
     apply_phone(&st.config);
     mpd::apply(&st.config);
     obex::apply(&st.config);
@@ -1876,6 +1889,7 @@ fn main() {
     let idle_start = idle_settings(&cfg);
 
     apply_blur(&cfg);
+    apply_driftwm_effects(&cfg);
     apply_phone(&cfg);
     mpd::apply(&cfg);
     obex::apply(&cfg);
