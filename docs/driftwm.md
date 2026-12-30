@@ -73,10 +73,16 @@ driftwm msg action reload-config
 ## Визуальные эффекты
 
 Настройки → Look → DriftWM Effects позволяет выбрать шейдер окна (`none`, `wobbly`, `bubble`,
-`crisp_sdr`), настроить его интенсивность, физику окон и SDR-цвет. Выбор сохраняется в
-`~/.config/lobster/config.json`, как тема интерфейса. `lobsterd` применяет его при старте и после
-каждого изменения конфига через IPC driftwm (`set_color`, `set_physics`, `set_shader`), без опроса.
-Для этих элементов нужен driftwm с поддержкой effects IPC; вне driftwm секция скрыта.
+`crisp_sdr`), настроить его интенсивность, физику окон и SDR-цвет. Там же доступен выбор цветового
+пространства `srgb` или `dci_p3`; DCI-P3 выполняется в shader output pass и требует соответствующе
+управляемой P3-панели. Выбор сохраняется в `~/.config/lobster/config.json`, как тема интерфейса.
+`lobsterd` применяет его при старте и после каждого изменения конфига через IPC driftwm
+(`set_color`, `set_physics`, `set_shader`), без опроса.
+
+Плитка **DriftWM** в Control Centre открывает те же настройки прямо в панели: выбор shader/effects,
+физику, SDR-цвет и dithering. Изменения отправляются в фоновый worker и сохраняются через lobsterd;
+UI-поток не блокируется. Плитку можно включить в настройках Control Centre Tiles. Для этих элементов
+нужен driftwm с поддержкой effects IPC; вне driftwm секция скрыта.
 
 ## Arranging windows
 

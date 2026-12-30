@@ -79,9 +79,10 @@ const TILE_GAME: usize = 5;
 pub const TAB_TIMER: usize = 6;
 /// Sound page (pavucontrol's features, `audio.rs`); also opened from the footer's output panel.
 pub const TAB_AUDIO: usize = 7;
-const TILES: usize = 8;
-const TILE_ORDER: [(usize, &str); TILES] = [(TAB_NET, "network"), (TAB_BT, "bluetooth"), (TAB_VPN, "vpn"), (TAB_NOTIFS, "notifications"), (TILE_CAFFEINE, "caffeine"), (TILE_GAME, "game"), (TAB_TIMER, "timer"), (TAB_AUDIO, "audio")];
-const PAGES: [usize; 6] = [TAB_NOTIFS, TAB_NET, TAB_BT, TAB_VPN, TAB_TIMER, TAB_AUDIO];
+pub const TAB_EFFECTS: usize = 8;
+const TILES: usize = 9;
+const TILE_ORDER: [(usize, &str); TILES] = [(TAB_NET, "network"), (TAB_BT, "bluetooth"), (TAB_VPN, "vpn"), (TAB_NOTIFS, "notifications"), (TILE_CAFFEINE, "caffeine"), (TILE_GAME, "game"), (TAB_TIMER, "timer"), (TAB_AUDIO, "audio"), (TAB_EFFECTS, "effects")];
+const PAGES: [usize; 7] = [TAB_NOTIFS, TAB_NET, TAB_BT, TAB_VPN, TAB_TIMER, TAB_AUDIO, TAB_EFFECTS];
 
 /// Tab the next Control Centre opens on (tray icons), e.g. TAB_NET.
 static OPEN_TAB: std::sync::Mutex<Option<usize>> = std::sync::Mutex::new(None);
@@ -196,6 +197,7 @@ macro_rules! hv {
 }
 
 mod audio;
+mod effects;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Hit {
@@ -236,6 +238,18 @@ enum Hit {
     AppMute(usize),
     /// Footer output panel: open the Sound page.
     AudioPage,
+    DriftShader(usize),
+    DriftIntensity,
+    DriftPhysics,
+    DriftRestitution,
+    DriftDamping,
+    DriftGap,
+    DriftColorSpace(usize),
+    DriftSaturation,
+    DriftContrast,
+    DriftGamma,
+    DriftSdrWhite,
+    DriftDither,
     /// Sound page: section tab, make default, volume / balance slider (node id), mute, open a
     /// dropdown, an option of the open dropdown.
     AudioSec(usize),
@@ -281,6 +295,7 @@ enum Drag {
     AppVolume(usize),
     /// A Sound page slider (Hit::AudioVol / Hit::AudioBal).
     Audio(Hit),
+    Drift(Hit),
     Brightness,
     /// Swiping a notification entry: (nid, start x).
     Entry(u32, f64),
@@ -294,6 +309,9 @@ struct Group<'a> {
 pub struct NcView {
     status: StatusHandle,
     snap: StatusSnapshot,
+    driftwm_effects: lobster_common::driftwm::EffectsState,
+    driftwm_effects_rx: Option<std::sync::mpsc::Receiver<lobster_common::driftwm::EffectsState>>,
+    driftwm_effects_dirty: bool,
     tab: usize,
     page: [Tween; TILES],
     tile_w: [Tween; TILES],
@@ -341,6 +359,7 @@ pub struct NcView {
     bri_local: Option<(u32, Instant)>,
     last_wifi_scan: Option<Instant>,
     knobs: [Tween; 3],
+    driftwm_knobs: [Tween; 2],
     detail_values: Vec<String>,
     spin_start: Instant,
     waker: Waker,
@@ -374,7 +393,22 @@ impl NcView {
     pub fn new(waker: Waker) -> Self {
         let status = status::spawn(waker.clone());
         crate::pw_watch::start(waker.clone());
-        let names = lobster_common::Config::load().nc_tiles;
+        let config = lobster_common::Config::load();
+        let names = config.nc_tiles.clone();
+        let driftwm_effects_rx = if lobster_common::driftwm::available() {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let waker = waker.clone();
+            std::thread::spawn(move || {
+                if let Ok(effects) = lobster_common::driftwm::effect_state() {
+                    if tx.send(effects).is_ok() {
+                        waker.wake();
+                    }
+                }
+            });
+            Some(rx)
+        } else {
+            None
+        };
         // Shown tiles in the configured order (Settings lets the user drag them).
         let mut tiles: Vec<usize> = Vec::new();
         for id in names.iter().filter_map(|n| TILE_ORDER.iter().find(|(_, t)| t == n).map(|(id, _)| *id)) {
@@ -406,6 +440,9 @@ impl NcView {
             streams: Vec::new(),
             status,
             snap: StatusSnapshot::default(),
+            driftwm_effects: config.driftwm_effects,
+            driftwm_effects_rx,
+            driftwm_effects_dirty: false,
             tab,
             page,
             tile_w,
@@ -441,6 +478,7 @@ impl NcView {
             bri_local: None,
             last_wifi_scan: None,
             knobs: [Tween::new(0.0), Tween::new(0.0), Tween::new(0.0)],
+            driftwm_knobs: [Tween::new(0.0), Tween::new(0.0)],
             detail_values: Vec::new(),
             spin_start: Instant::now(),
         }
@@ -462,6 +500,19 @@ impl NcView {
 
     pub fn poll(&mut self) -> bool {
         let mut changed = false;
+        if !self.driftwm_effects_dirty {
+            match self.driftwm_effects_rx.as_ref().map(|rx| rx.try_recv()) {
+                Some(Ok(effects)) => {
+                    self.driftwm_effects = effects;
+                    self.driftwm_effects_rx = None;
+                    changed = true;
+                }
+                Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => {
+                    self.driftwm_effects_rx = None;
+                }
+                _ => {}
+            }
+        }
         if self.snap.flags.timer.ticking() {
             let sec = unix_ms() / 1000;
             if sec != self.timer_sec {
@@ -523,7 +574,7 @@ impl NcView {
 
     /// An animation is running (another frame is wanted).
     pub fn animating(&self) -> bool {
-        self.page.iter().chain(self.tile_w.iter()).chain(self.knobs.iter()).any(|t| t.running())
+        self.page.iter().chain(self.tile_w.iter()).chain(self.knobs.iter()).chain(self.driftwm_knobs.iter()).any(|t| t.running())
             || self.sink_t.running()
             || self.audio_seg.running()
             || self.eth_t.running()
@@ -664,6 +715,7 @@ impl NcView {
                 TAB_VPN => self.draw_vpn(cr, page, &p),
                 TAB_TIMER => self.draw_timer(cr, page, &p),
                 TAB_AUDIO => self.draw_audio(cr, page, &p),
+                TAB_EFFECTS => self.draw_effects(cr, page, &p),
                 _ => self.draw_bluetooth(cr, page, &p),
             }
             if !interactive {
@@ -833,6 +885,18 @@ impl NcView {
                 on: false,
                 dimmed: sound_muted,
                 slashed: sound_muted,
+                badge: 0,
+                expanded_w: wide,
+            },
+            widgets::TileSpec {
+                icon: "monitor",
+                title: "DriftWM",
+                subtitle: "Visual effects",
+                count: "",
+                selected: self.tab == TAB_EFFECTS,
+                on: false,
+                dimmed: !lobster_common::driftwm::available(),
+                slashed: false,
                 badge: 0,
                 expanded_w: wide,
             },
@@ -2172,6 +2236,10 @@ impl NcView {
                 self.audio_drag(h, x);
                 return true;
             }
+            Some(Drag::Drift(h)) => {
+                self.driftwm_drag(h, x);
+                return true;
+            }
             Some(Drag::Brightness) => {
                 if let Some(r) = self.hit_rect(Hit::Brightness) {
                     let v = ((widgets::slider_value(r, x) * 100.0).round() as u32).max(1);
@@ -2223,6 +2291,11 @@ impl NcView {
                 self.motion(x, y);
                 Effect::Redraw
             }
+            Some(h @ (Hit::DriftIntensity | Hit::DriftRestitution | Hit::DriftDamping | Hit::DriftGap | Hit::DriftSaturation | Hit::DriftContrast | Hit::DriftGamma | Hit::DriftSdrWhite)) => {
+                self.drag = Some(Drag::Drift(h));
+                self.motion(x, y);
+                Effect::Redraw
+            }
             Some(h @ (Hit::ReplyField(_) | Hit::PwField | Hit::VpnFilter | Hit::NotifFilter)) => {
                 self.place_caret(h, x);
                 Effect::Redraw
@@ -2239,7 +2312,7 @@ impl NcView {
     pub fn release(&mut self) -> Effect {
         let pressed = self.pressed.take();
         match self.drag.take() {
-            Some(Drag::Volume) | Some(Drag::Brightness) | Some(Drag::AppVolume(_)) | Some(Drag::Audio(_)) => return Effect::Redraw,
+            Some(Drag::Volume) | Some(Drag::Brightness) | Some(Drag::AppVolume(_)) | Some(Drag::Audio(_)) | Some(Drag::Drift(_)) => return Effect::Redraw,
             Some(Drag::Entry(nid, _)) => {
                 let width = self.hit_rect(Hit::Entry(nid)).map(|r| r.w).unwrap_or(340.0);
                 if self.swipe_dx > width * 0.35 {
@@ -2397,6 +2470,7 @@ impl NcView {
                 self.sink_t.set(0.0, ANIM_MED_MS);
                 self.set_tab(TAB_AUDIO);
             }
+            Hit::DriftShader(_) | Hit::DriftIntensity | Hit::DriftPhysics | Hit::DriftRestitution | Hit::DriftDamping | Hit::DriftGap | Hit::DriftColorSpace(_) | Hit::DriftSaturation | Hit::DriftContrast | Hit::DriftGamma | Hit::DriftSdrWhite | Hit::DriftDither => self.driftwm_activate(h),
             Hit::AudioSec(_) | Hit::AudioDefault(_) | Hit::AudioVol(_) | Hit::AudioBal(_) | Hit::AudioMute(_) | Hit::AudioPick(_) | Hit::AudioChoice(_) => self.audio_activate(h),
             Hit::AppMute(i) => {
                 if let Some((_, _, ids, _, muted)) = self.mixer.get(i) {
