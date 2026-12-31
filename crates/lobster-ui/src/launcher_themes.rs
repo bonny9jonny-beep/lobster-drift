@@ -262,7 +262,7 @@ struct Picker {
 
 impl Picker {
     fn new(apps: Vec<DesktopApp>, config: &Config) -> Self {
-        let results = apps.clone();
+        let results = crate::quick::launcher_results(&apps, "", config);
         Self { apps, config: config.clone(), results, query: Query::default(), selected: 0, opened: Instant::now(), mouse_active: false, pointer: (-1.0, -1.0), hits: Vec::new(), wheel: 0.0, wraps_from: usize::MAX }
     }
 

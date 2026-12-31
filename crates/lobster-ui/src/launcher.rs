@@ -295,7 +295,7 @@ pub struct LauncherView {
 
 impl LauncherView {
     pub fn new(apps: Vec<DesktopApp>, config: &Config) -> Self {
-        let results = apps.clone();
+        let results = crate::quick::launcher_results(&apps, "", config);
         Self {
             apps,
             config: config.clone(),

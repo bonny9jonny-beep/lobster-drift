@@ -8,7 +8,7 @@
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
-use lobster_common::apps::{search_apps, DesktopApp};
+use lobster_common::apps::{search_apps_limited, DesktopApp};
 use lobster_common::files::{icon_for_path, search_paths, FileResult};
 use lobster_common::{Config, Theme};
 
@@ -205,7 +205,7 @@ impl SpotlightView {
         }
         let c = &self.config;
         self.app_items = if c.search_enable_apps {
-            search_apps(&self.apps, &q).into_iter().take(MAX_APPS).map(app_item).collect()
+            search_apps_limited(&self.apps, &q, MAX_APPS).into_iter().map(app_item).collect()
         } else {
             Vec::new()
         };

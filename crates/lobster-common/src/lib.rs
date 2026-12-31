@@ -41,7 +41,7 @@ pub mod windows;
 pub mod wlclip;
 
 pub use anim::{AnimationCurve, BubbleSpring, SpringAnimation};
-pub use apps::{DesktopApp, load_all_desktop_apps, search_apps};
+pub use apps::{DesktopApp, load_all_desktop_apps, search_apps, search_apps_limited};
 pub use clipboard::{ClipboardItem, ClipboardStore};
 pub use config::{Config, ShellEffectsConfig};
 pub use depth::{DepthStatus, get_depth_status, clear_depth};

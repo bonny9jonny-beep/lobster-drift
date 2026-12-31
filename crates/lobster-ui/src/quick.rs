@@ -70,6 +70,7 @@ impl Answer {
 
 /// Launcher entries for quick answers carry this id prefix and the answer as JSON in `exec`.
 const APP_PREFIX: &str = "lobster-quick:";
+const MAX_LAUNCHER_RESULTS: usize = 50;
 
 /// The launcher's results for `query`: quick answers (as entries every launcher design can
 /// draw) above the matching apps; the web search only when no app matches.
@@ -78,7 +79,12 @@ pub fn launcher_results(
     query: &str,
     cfg: &lobster_common::Config,
 ) -> Vec<lobster_common::apps::DesktopApp> {
-    let mut found = with_actions(apps, lobster_common::apps::search_apps(apps, query), query);
+    let mut found = with_actions(
+        apps,
+        lobster_common::apps::search_apps_limited(apps, query, MAX_LAUNCHER_RESULTS),
+        query,
+    );
+    found.truncate(MAX_LAUNCHER_RESULTS);
     if !cfg.quick_answers {
         return found;
     }
@@ -101,6 +107,7 @@ pub fn launcher_results(
         })
         .collect();
     out.append(&mut found);
+    out.truncate(MAX_LAUNCHER_RESULTS);
     out
 }
 
