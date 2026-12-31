@@ -16,7 +16,7 @@ ExecStart=%h/.local/bin/lobsterd
 Restart=always
 RestartSec=1s
 Environment="PATH=%h/.local/bin:/usr/local/bin:/usr/bin"
-PassEnvironment=WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR
+PassEnvironment=WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_RUNTIME_DIR UWSM_INSTANCE_ID UWSM_SESSION_ID
 
 [Install]
 WantedBy=graphical-session.target

@@ -3,10 +3,57 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 
-/// A command for launching a user application in its own systemd scope (app.slice), so it is
+fn executable_in_path(program: &str) -> bool {
+    std::env::var_os("PATH").is_some_and(|path| {
+        std::env::split_paths(&path).any(|dir| dir.join(program).is_file())
+    }) || [Path::new("/usr/bin"), Path::new("/bin")].into_iter().any(|dir| dir.join(program).is_file())
+}
+
+fn uwsm_active() -> bool {
+    std::env::var_os("UWSM_INSTANCE_ID").is_some_and(|v| !v.is_empty())
+        || std::env::var_os("UWSM_SESSION_ID").is_some_and(|v| !v.is_empty())
+        || std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .is_some_and(|dir| dir.join("uwsm-app-daemon-in").exists())
+}
+
+fn uwsm_command_unchecked(program: &str, args: &[String]) -> Command {
+    let mut cmd = Command::new("uwsm");
+    cmd.arg("app").arg("--").arg(program).args(args);
+    cmd
+}
+
+fn uwsm_command(program: &str, args: &[String]) -> Option<Command> {
+    if !uwsm_active() || !executable_in_path("uwsm") {
+        return None;
+    }
+    Some(uwsm_command_unchecked(program, args))
+}
+
+fn spawn_detached(mut cmd: Command) -> std::io::Result<Child> {
+    cmd.stdin(std::process::Stdio::null());
+    cmd.stdout(std::process::Stdio::null());
+    cmd.stderr(std::process::Stdio::null());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        unsafe {
+            cmd.pre_exec(|| {
+                libc::setsid();
+                Ok(())
+            });
+        }
+    }
+    cmd.spawn()
+}
+
+/// A command for launching a user application in its own systemd/UWSM scope, so it is
 /// not part of Lobster Drift's service: restarting or stopping lobsterd must never kill the user's apps.
 /// Falls back to running the program directly without systemd.
 pub fn app_command(program: &str, args: &[String]) -> Command {
+    if let Some(cmd) = uwsm_command(program, args) {
+        return cmd;
+    }
     if Path::new("/usr/bin/systemd-run").exists() || Path::new("/bin/systemd-run").exists() {
         let mut cmd = Command::new("systemd-run");
         let name: String = Path::new(program)
@@ -228,23 +275,19 @@ impl DesktopApp {
 
     /// Spawns the application process
     pub fn launch(&self) -> std::io::Result<Child> {
-        // Try gtk-launch first for desktop applications
-        if !self.terminal && Path::new("/usr/bin/gtk-launch").exists() && !self.id.is_empty() {
-            let mut cmd = app_command("/usr/bin/gtk-launch", std::slice::from_ref(&self.id));
-            cmd.stdin(std::process::Stdio::null());
-            cmd.stdout(std::process::Stdio::null());
-            cmd.stderr(std::process::Stdio::null());
-            #[cfg(unix)]
-            {
-                use std::os::unix::process::CommandExt;
-                unsafe {
-                    cmd.pre_exec(|| {
-                        libc::setsid();
-                        Ok(())
-                    });
-                }
+        let uwsm_desktop = if !self.terminal && !self.id.is_empty() {
+            uwsm_command(&self.id, &[])
+        } else {
+            None
+        };
+        let used_uwsm = uwsm_desktop.is_some();
+        if let Some(cmd) = uwsm_desktop {
+            if let Ok(child) = spawn_detached(cmd) {
+                return Ok(child);
             }
-            if let Ok(child) = cmd.spawn() {
+        }
+        if !used_uwsm && !self.terminal && Path::new("/usr/bin/gtk-launch").exists() && !self.id.is_empty() {
+            if let Ok(child) = spawn_detached(app_command("/usr/bin/gtk-launch", std::slice::from_ref(&self.id))) {
                 return Ok(child);
             }
         }
@@ -258,40 +301,12 @@ impl DesktopApp {
         }
 
         if self.terminal {
-            let term = std::env::var("TERMINAL").unwrap_or_else(|_| "foot".to_string());
-            let mut term_args = vec!["-e".to_string()];
-            term_args.extend(args.iter().cloned());
-            let mut cmd = app_command(&term, &term_args);
-            cmd.stdin(std::process::Stdio::null());
-            cmd.stdout(std::process::Stdio::null());
-            cmd.stderr(std::process::Stdio::null());
-            #[cfg(unix)]
-            {
-                use std::os::unix::process::CommandExt;
-                unsafe {
-                    cmd.pre_exec(|| {
-                        libc::setsid();
-                        Ok(())
-                    });
-                }
-            }
-            cmd.spawn()
+            let cmd = terminal_command(&args).ok_or_else(|| {
+                std::io::Error::new(std::io::ErrorKind::NotFound, "No terminal emulator found")
+            })?;
+            spawn_detached(cmd)
         } else {
-            let mut cmd = app_command(&args[0], &args[1..]);
-            cmd.stdin(std::process::Stdio::null());
-            cmd.stdout(std::process::Stdio::null());
-            cmd.stderr(std::process::Stdio::null());
-            #[cfg(unix)]
-            {
-                use std::os::unix::process::CommandExt;
-                unsafe {
-                    cmd.pre_exec(|| {
-                        libc::setsid();
-                        Ok(())
-                    });
-                }
-            }
-            cmd.spawn()
+            spawn_detached(app_command(&args[0], &args[1..]))
         }
     }
 
@@ -506,6 +521,14 @@ Type=Application
         let exact = search_apps(&apps, "alacritty");
         assert_eq!(exact.len(), 1);
         assert_eq!(exact[0].name, "Alacritty");
+    }
+
+    #[test]
+    fn uwsm_command_uses_app_subcommand() {
+        let cmd = uwsm_command_unchecked("firefox", &["--new-window".into()]);
+        assert_eq!(cmd.get_program(), std::ffi::OsStr::new("uwsm"));
+        let args: Vec<String> = cmd.get_args().map(|arg| arg.to_string_lossy().into_owned()).collect();
+        assert_eq!(args, ["app", "--", "firefox", "--new-window"]);
     }
 
     #[test]
