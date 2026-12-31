@@ -2114,7 +2114,7 @@ impl Overlay {
             state.nc = Some(nc::NcView::new(waker.clone()));
         }
         match state.mode {
-            UiMode::Launcher => state.view = Some(launcher_themes::view(&state.config.launcher_theme, std::mem::take(&mut state.apps))),
+            UiMode::Launcher => state.view = Some(launcher_themes::view(&state.config.launcher_theme, std::mem::take(&mut state.apps), &state.config)),
             UiMode::Spotlight => {
                 state.view = Some(Box::new(spotlight::SpotlightView::new(std::mem::take(&mut state.apps), state.config.clone(), waker.clone())))
             }

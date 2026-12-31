@@ -11,7 +11,7 @@
 use std::time::{Duration, Instant};
 
 use lobster_common::apps::DesktopApp;
-use lobster_common::Theme;
+use lobster_common::{Config, Theme};
 
 use crate::cairo_backend::{self as cb, Cairo};
 use crate::desktop::layout::Rect;
@@ -277,6 +277,7 @@ fn paint_icon(cr: *mut Cairo, name: &str, fallback: &str, x: f64, y: f64, size: 
 
 pub struct LauncherView {
     apps: Vec<DesktopApp>,
+    config: Config,
     compact: bool,
     results: Vec<DesktopApp>,
     query: Query,
@@ -293,10 +294,11 @@ pub struct LauncherView {
 }
 
 impl LauncherView {
-    pub fn new(apps: Vec<DesktopApp>) -> Self {
+    pub fn new(apps: Vec<DesktopApp>, config: &Config) -> Self {
         let results = apps.clone();
         Self {
             apps,
+            config: config.clone(),
             compact: false,
             results,
             query: Query::default(),
@@ -311,14 +313,14 @@ impl LauncherView {
         }
     }
 
-    pub fn new_compact(apps: Vec<DesktopApp>) -> Self {
-        let mut view = Self::new(apps);
+    pub fn new_compact(apps: Vec<DesktopApp>, config: &Config) -> Self {
+        let mut view = Self::new(apps, config);
         view.compact = true;
         view
     }
 
     fn apply_filter(&mut self) {
-        self.results = crate::quick::launcher_results(&self.apps, &self.query.text);
+        self.results = crate::quick::launcher_results(&self.apps, &self.query.text, &self.config);
         self.selected = 0;
         self.scroll.reset(0.0);
         self.glide.reset();

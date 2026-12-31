@@ -13,7 +13,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
 use lobster_common::apps::DesktopApp;
-use lobster_common::Theme;
+use lobster_common::{Config, Theme};
 
 use crate::cairo_backend::{self as cb, Cairo};
 use crate::desktop::layout::Rect;
@@ -52,14 +52,14 @@ pub fn wallpaper_size(id: &str) -> (f64, f64) {
 }
 
 /// The launcher view for the design `id`.
-pub fn view(id: &str, apps: Vec<DesktopApp>) -> Box<dyn CardView> {
+pub fn view(id: &str, apps: Vec<DesktopApp>, config: &Config) -> Box<dyn CardView> {
     match id {
-        "serpantinum" => Box::new(launcher::LauncherView::new_compact(apps)),
-        "slices" => Box::new(SlicesLauncher::new(apps)),
-        "spectrum" => Box::new(SpectrumLauncher::new(apps)),
-        "deck" => Box::new(DeckLauncher::new(apps)),
-        "pixel" => Box::new(PixelLauncher::new(apps)),
-        _ => Box::new(launcher::LauncherView::new(apps)),
+        "serpantinum" => Box::new(launcher::LauncherView::new_compact(apps, config)),
+        "slices" => Box::new(SlicesLauncher::new(apps, config)),
+        "spectrum" => Box::new(SpectrumLauncher::new(apps, config)),
+        "deck" => Box::new(DeckLauncher::new(apps, config)),
+        "pixel" => Box::new(PixelLauncher::new(apps, config)),
+        _ => Box::new(launcher::LauncherView::new(apps, config)),
     }
 }
 
@@ -246,6 +246,7 @@ fn tint(app: &DesktopApp) -> Tint {
 /// Query, results, selection and pointer state every design has.
 struct Picker {
     apps: Vec<DesktopApp>,
+    config: Config,
     results: Vec<DesktopApp>,
     query: Query,
     selected: usize,
@@ -260,13 +261,13 @@ struct Picker {
 }
 
 impl Picker {
-    fn new(apps: Vec<DesktopApp>) -> Self {
+    fn new(apps: Vec<DesktopApp>, config: &Config) -> Self {
         let results = apps.clone();
-        Self { apps, results, query: Query::default(), selected: 0, opened: Instant::now(), mouse_active: false, pointer: (-1.0, -1.0), hits: Vec::new(), wheel: 0.0, wraps_from: usize::MAX }
+        Self { apps, config: config.clone(), results, query: Query::default(), selected: 0, opened: Instant::now(), mouse_active: false, pointer: (-1.0, -1.0), hits: Vec::new(), wheel: 0.0, wraps_from: usize::MAX }
     }
 
     fn filter(&mut self) {
-        self.results = crate::quick::launcher_results(&self.apps, &self.query.text);
+        self.results = crate::quick::launcher_results(&self.apps, &self.query.text, &self.config);
         self.selected = 0;
     }
 
@@ -469,8 +470,8 @@ struct SlicesLauncher {
 }
 
 impl SlicesLauncher {
-    fn new(apps: Vec<DesktopApp>) -> Self {
-        Self { picker: Picker::new(apps), levels: Fades::default(), first: 0, slide: SpringValue::new(0.0) }
+    fn new(apps: Vec<DesktopApp>, config: &Config) -> Self {
+        Self { picker: Picker::new(apps, config), levels: Fades::default(), first: 0, slide: SpringValue::new(0.0) }
     }
 }
 
@@ -684,10 +685,10 @@ struct SpectrumLauncher {
 }
 
 impl SpectrumLauncher {
-    fn new(apps: Vec<DesktopApp>) -> Self {
+    fn new(apps: Vec<DesktopApp>, config: &Config) -> Self {
         ensure_tints(&apps);
         Self {
-            picker: Picker::new(apps),
+            picker: Picker::new(apps, config),
             levels: Fades::default(),
             cells: Vec::new(),
             tiles: HashMap::new(),
@@ -1081,9 +1082,9 @@ struct DeckLauncher {
 }
 
 impl DeckLauncher {
-    fn new(apps: Vec<DesktopApp>) -> Self {
+    fn new(apps: Vec<DesktopApp>, config: &Config) -> Self {
         ensure_tints(&apps);
-        let mut picker = Picker::new(apps);
+        let mut picker = Picker::new(apps, config);
         picker.wraps_from = DECK_LOOP;
         Self { picker, fan: SpringValue::new(0.0), batch: TINT_BATCH.load(Ordering::SeqCst), faces: HashMap::new(), faces_scale: 1.0, bar: Rect::default(), plate: None }
     }
@@ -1396,7 +1397,7 @@ mod tests {
 
     #[test]
     fn a_resting_pointer_does_not_select() {
-        let mut p = Picker::new(Vec::new());
+        let mut p = Picker::new(Vec::new(), &Config::default());
         p.opened = Instant::now() - Duration::from_secs(1);
         assert!(!p.pointer_moved(40.0, 40.0));
         assert!(!p.pointer_moved(40.0, 40.0));
@@ -1681,8 +1682,8 @@ struct PixelLauncher {
 }
 
 impl PixelLauncher {
-    fn new(apps: Vec<DesktopApp>) -> Self {
-        Self { picker: Picker::new(apps), art: PixelArt::default(), first: 0, shown: None, since: Instant::now(), hop: SpringValue::new(0.0), blink: true }
+    fn new(apps: Vec<DesktopApp>, config: &Config) -> Self {
+        Self { picker: Picker::new(apps, config), art: PixelArt::default(), first: 0, shown: None, since: Instant::now(), hop: SpringValue::new(0.0), blink: true }
     }
 
     fn blink_on(&self) -> bool {
@@ -1935,7 +1936,7 @@ mod pixel_tests {
         let apps = lobster_common::apps::load_all_desktop_apps();
         let (w, h) = card_size("pixel");
         for (state, query) in [("all", ""), ("search", "fire")] {
-            let mut v = view("pixel", apps.clone());
+            let mut v = view("pixel", apps.clone(), &Config::load());
             for c in query.chars() {
                 v.key(0, Some(c), false, false);
             }

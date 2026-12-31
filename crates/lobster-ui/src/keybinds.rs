@@ -89,6 +89,7 @@ fn split_point(binds: &[KeybindEntry]) -> usize {
 
 pub struct KeybindsView {
     binds: Option<Vec<KeybindEntry>>,
+    key_labels: Vec<Vec<String>>,
     rx: Receiver<Vec<KeybindEntry>>,
     scroll: crate::ui::Scroller,
     /// Hover fade of the scrollbar thumb.
@@ -104,7 +105,7 @@ impl KeybindsView {
             let _ = tx.send(lobster_common::keybinds::load_keybinds());
             waker.wake();
         });
-        Self { binds: None, rx, scroll: crate::ui::Scroller::default(), thumb_hover: crate::ui::Fades::default(), view_h: 0.0, pointer: (-1.0, -1.0) }
+        Self { binds: None, key_labels: Vec::new(), rx, scroll: crate::ui::Scroller::default(), thumb_hover: crate::ui::Fades::default(), view_h: 0.0, pointer: (-1.0, -1.0) }
     }
 
     /// Height of one column's content.
@@ -120,8 +121,12 @@ impl KeybindsView {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn draw_column(&self, cr: *mut Cairo, binds: &[KeybindEntry], x: f64, mut y: f64, w: f64, clip: Rect, style: &Style, primary: crate::ui::Rgba) {
+    fn draw_column(&self, cr: *mut Cairo, binds: &[KeybindEntry], labels: &[Vec<String>], x: f64, mut y: f64, w: f64, clip: Rect, style: &Style, primary: crate::ui::Rgba) {
         let fg = style.fg;
+        let keys_w = (w - 24.0) * 0.42;
+        let key_font = "monospace Semi-Bold 12px";
+        let action_font = "Inter, Sans 14px";
+        let (_, action_h) = cb::measure_pango_text(cr, "Ag", action_font, 1000, Some(1));
         for (i, b) in binds.iter().enumerate() {
             if i == 0 || b.category != binds[i - 1].category {
                 y += if i > 0 { 16.0 } else { 4.0 };
@@ -134,23 +139,17 @@ impl KeybindsView {
                     cb::fill_rounded_rect(cr, row.x, row.y, row.w, row.h, 12.0, (fg.0, fg.1, fg.2, 0.08));
                 }
                 let mut kx = x + 12.0;
-                let keys_w = (w - 24.0) * 0.42;
-                let combo = b.formatted_combo();
-                for part in combo.split('+').map(str::trim).filter(|p| !p.is_empty()) {
-                    let label = pretty_key(part);
-                    let f = "monospace Semi-Bold 12px";
-                    let (lw, lh) = cb::measure_pango_text(cr, &label, f, 1000, Some(1));
+                for label in &labels[i] {
+                    let (lw, lh) = cb::measure_pango_text(cr, label, key_font, 1000, Some(1));
                     let cw = lw as f64 + 18.0;
                     let cy = y + (ROW_H - 26.0) / 2.0;
                     cb::fill_rounded_rect(cr, kx, cy, cw, 26.0, 6.0, (primary.0, primary.1, primary.2, 0.18));
                     cb::stroke_rounded_rect(cr, kx + 0.5, cy + 0.5, cw - 1.0, 25.0, 6.0, (primary.0, primary.1, primary.2, 0.35), 1.0);
-                    cb::draw_pango_text(cr, kx + 9.0, cy + ((26.0 - lh as f64) / 2.0).round(), &label, f, fg, None);
+                    cb::draw_pango_text(cr, kx + 9.0, cy + ((26.0 - lh as f64) / 2.0).round(), label, key_font, fg, None);
                     kx += cw + 6.0;
                 }
                 let ax = (x + 12.0 + keys_w + 16.0).max(kx + 10.0);
-                let af = "Inter, Sans 14px";
-                let (_, ah) = cb::measure_pango_text(cr, "Ag", af, 1000, Some(1));
-                cb::draw_pango_text(cr, ax, y + ((ROW_H - ah as f64) / 2.0).round(), &b.action, af, (fg.0, fg.1, fg.2, 0.85), Some((x + w - 12.0 - ax).max(10.0) as i32));
+                cb::draw_pango_text(cr, ax, y + ((ROW_H - action_h as f64) / 2.0).round(), &b.action, action_font, (fg.0, fg.1, fg.2, 0.85), Some((x + w - 12.0 - ax).max(10.0) as i32));
             }
             y += ROW_H + SPACING;
         }
@@ -206,9 +205,12 @@ impl CardView for KeybindsView {
         };
         let split = split_point(binds);
         let (left, right) = binds.split_at(split);
+        let labels = &self.key_labels;
+        debug_assert_eq!(labels.len(), binds.len());
         let view = Rect { x: area.x, y: area.y, w: area.w - 10.0, h: area.h };
         self.view_h = view.h;
-        let content = Self::column_height(left).max(Self::column_height(right)) + 24.0;
+        let div_h = Self::column_height(left).max(Self::column_height(right));
+        let content = div_h + 24.0;
         let max = (content - view.h).max(0.0);
         self.scroll.set_max(max, style);
         let scroll = self.scroll.pos();
@@ -219,10 +221,9 @@ impl CardView for KeybindsView {
             cb::cairo_clip(cr);
         }
         let top = view.y + 12.0 - scroll;
-        self.draw_column(cr, left, view.x, top, col_w, view, style, primary);
-        let div_h = Self::column_height(left).max(Self::column_height(right));
+        self.draw_column(cr, left, &labels[..split], view.x, top, col_w, view, style, primary);
         cb::fill_rounded_rect(cr, view.x + col_w, top, 1.0, div_h, 0.0, (outline.0, outline.1, outline.2, 0.35));
-        self.draw_column(cr, right, view.x + col_w + 1.0 + 24.0, top, col_w, view, style, primary);
+        self.draw_column(cr, right, &labels[split..], view.x + col_w + 1.0 + 24.0, top, col_w, view, style, primary);
         unsafe { cb::cairo_restore(cr) };
 
         if max > 0.0 {
@@ -236,8 +237,9 @@ impl CardView for KeybindsView {
     }
 
     fn motion(&mut self, x: f64, y: f64) -> bool {
+        let changed = self.pointer != (x, y);
         self.pointer = (x, y);
-        true
+        changed
     }
 
     fn click(&mut self, _x: f64, _y: f64, _shift: bool) -> Effect {
@@ -266,6 +268,13 @@ impl CardView for KeybindsView {
     fn poll(&mut self) -> bool {
         match self.rx.try_recv() {
             Ok(b) => {
+                self.key_labels = b
+                    .iter()
+                    .map(|b| {
+                        let combo = b.formatted_combo();
+                        combo.split('+').map(str::trim).filter(|p| !p.is_empty()).map(pretty_key).collect()
+                    })
+                    .collect();
                 self.binds = Some(b);
                 true
             }

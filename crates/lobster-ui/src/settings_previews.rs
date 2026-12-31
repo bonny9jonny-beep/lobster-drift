@@ -255,7 +255,7 @@ impl Previews {
             crate::ui::keep_animating();
         } else if let Some(apps) = &self.apps {
             if self.launcher.as_ref().is_none_or(|(i, _)| i != id) {
-                self.launcher = Some((id.to_string(), crate::launcher_themes::view(id, apps.clone())));
+                self.launcher = Some((id.to_string(), crate::launcher_themes::view(id, apps.clone(), c)));
                 self.drawn = None;
             }
             let px = k * style.scale;
