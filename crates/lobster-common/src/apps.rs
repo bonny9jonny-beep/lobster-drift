@@ -135,6 +135,124 @@ pub struct DesktopAction {
     pub icon: Option<String>,
 }
 
+fn exec_percent(current: &mut String, chars: &mut std::iter::Peekable<impl Iterator<Item = char>>) -> bool {
+    match chars.peek().copied() {
+        Some('%') => {
+            chars.next();
+            current.push('%');
+            false
+        }
+        Some(code) if code.is_ascii_alphabetic() => {
+            chars.next();
+            true
+        }
+        _ => {
+            current.push('%');
+            false
+        }
+    }
+}
+
+fn push_exec_escaped(current: &mut String, next: char) {
+    if matches!(next, '\\' | '"' | '\'' | '%' | ' ' | '\t' | '\n' | '\r') {
+        current.push(next);
+    } else {
+        current.push('\\');
+        current.push(next);
+    }
+}
+
+fn finish_exec_arg(
+    args: &mut Vec<String>,
+    current: &mut String,
+    token_started: &mut bool,
+    quoted: &mut bool,
+    has_field_code: &mut bool,
+) {
+    if *token_started && (!current.is_empty() || (*quoted && !*has_field_code)) {
+        args.push(std::mem::take(current));
+    } else {
+        current.clear();
+    }
+    *token_started = false;
+    *quoted = false;
+    *has_field_code = false;
+}
+
+fn parse_exec_args(exec: &str) -> Vec<String> {
+    let mut args = Vec::new();
+    let mut current = String::new();
+    let mut chars = exec.chars().peekable();
+    let mut quote = None;
+    let mut token_started = false;
+    let mut quoted = false;
+    let mut has_field_code = false;
+
+    while let Some(c) = chars.next() {
+        if let Some(delimiter) = quote {
+            match c {
+                c if c == delimiter => quote = None,
+                '\\' => {
+                    token_started = true;
+                    if let Some(next) = chars.next() {
+                        push_exec_escaped(&mut current, next);
+                    } else {
+                        current.push('\\');
+                    }
+                }
+                '%' => {
+                    token_started = true;
+                    has_field_code |= exec_percent(&mut current, &mut chars);
+                }
+                _ => {
+                    token_started = true;
+                    current.push(c);
+                }
+            }
+            continue;
+        }
+
+        match c {
+            c if c.is_whitespace() => finish_exec_arg(
+                &mut args,
+                &mut current,
+                &mut token_started,
+                &mut quoted,
+                &mut has_field_code,
+            ),
+            '"' | '\'' => {
+                quote = Some(c);
+                token_started = true;
+                quoted = true;
+            }
+            '\\' => {
+                token_started = true;
+                if let Some(next) = chars.next() {
+                    push_exec_escaped(&mut current, next);
+                } else {
+                    current.push('\\');
+                }
+            }
+            '%' => {
+                token_started = true;
+                has_field_code |= exec_percent(&mut current, &mut chars);
+            }
+            _ => {
+                token_started = true;
+                current.push(c);
+            }
+        }
+    }
+    finish_exec_arg(
+        &mut args,
+        &mut current,
+        &mut token_started,
+        &mut quoted,
+        &mut has_field_code,
+    );
+    args
+}
+
 impl DesktopApp {
     pub fn parse_file(path: &Path) -> Option<Self> {
         let content = fs::read_to_string(path).ok()?;
@@ -255,22 +373,9 @@ impl DesktopApp {
         })
     }
 
-    /// Cleans the Exec string by stripping Freedesktop field codes (%f, %u, etc.)
+    /// Parses the Exec string and strips Freedesktop field codes (%f, %u, etc.)
     pub fn clean_exec_args(&self) -> Vec<String> {
-        let parts: Vec<&str> = self.exec.split_whitespace().collect();
-        let mut args = Vec::new();
-
-        for part in parts {
-            if part.starts_with('%') {
-                continue; // Skip field codes like %u, %F, %k
-            }
-            // Strip enclosing quotes if present
-            let clean = part.trim_matches('"').trim_matches('\'');
-            if !clean.is_empty() {
-                args.push(clean.to_string());
-            }
-        }
-        args
+        parse_exec_args(&self.exec)
     }
 
     /// Spawns the application process
@@ -398,37 +503,49 @@ pub fn load_all_desktop_apps() -> Vec<DesktopApp> {
     apps
 }
 
-fn fuzzy_score_chars(q: &[char], t: &[char]) -> Option<f64> {
+fn fuzzy_score_lowered<I>(q: &[char], lowered: I) -> Option<f64>
+where
+    I: Iterator<Item = char>,
+{
     if q.is_empty() {
         return Some(0.0);
     }
     let (mut qi, mut score, mut last) = (0usize, 0.0f64, -2isize);
-    for (ti, &c) in t.iter().enumerate() {
-        if qi == q.len() {
-            break;
+    let mut text_len = 0usize;
+    let mut previous = None;
+    let mut prefix_match = true;
+    for c in lowered {
+        let ti = text_len;
+        if ti < q.len() && c != q[ti] {
+            prefix_match = false;
         }
-        if c == q[qi] {
+        if qi < q.len() && c == q[qi] {
             score += if last == ti as isize - 1 { 5.0 } else { 1.0 };
-            if ti == 0 || t[ti - 1] == ' ' || t[ti - 1] == '-' {
+            if ti == 0 || previous == Some(' ') || previous == Some('-') {
                 score += 10.0;
             }
             last = ti as isize;
             qi += 1;
         }
+        previous = Some(c);
+        text_len += 1;
     }
     if qi < q.len() {
         return None;
     }
-    score -= t.len() as f64 * 0.1;
-    if t.starts_with(q) {
+    score -= text_len as f64 * 0.1;
+    if prefix_match && text_len >= q.len() {
         score += 20.0;
     }
     Some(score)
 }
 
 fn fuzzy_score_with_query(q: &[char], text: &str) -> Option<f64> {
-    let t: Vec<char> = text.to_lowercase().chars().collect();
-    fuzzy_score_chars(q, &t)
+    if text.contains('Σ') {
+        fuzzy_score_lowered(q, text.to_lowercase().chars())
+    } else {
+        fuzzy_score_lowered(q, text.chars().flat_map(|c| c.to_lowercase()))
+    }
 }
 
 /// prefix match; longer texts score slightly lower. None when `query` is not a subsequence.
@@ -437,37 +554,100 @@ pub fn fuzzy_score(query: &str, text: &str) -> Option<f64> {
     fuzzy_score_with_query(&q, text)
 }
 
+struct RankedApp<'a> {
+    score: f64,
+    index: usize,
+    app: &'a DesktopApp,
+}
+
+impl PartialEq for RankedApp<'_> {
+    fn eq(&self, other: &Self) -> bool {
+        self.score == other.score && self.index == other.index
+    }
+}
+
+impl Eq for RankedApp<'_> {}
+
+impl PartialOrd for RankedApp<'_> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for RankedApp<'_> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        other
+            .score
+            .partial_cmp(&self.score)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then_with(|| self.index.cmp(&other.index))
+    }
+}
+
+fn app_fuzzy_score(q: &[char], app: &DesktopApp) -> Option<f64> {
+    let mut best = fuzzy_score_with_query(q, &app.name);
+    let mut consider = |s: Option<f64>, w: f64| {
+        if let Some(s) = s {
+            let s = s * w;
+            if best.map(|b| s > b).unwrap_or(true) {
+                best = Some(s);
+            }
+        }
+    };
+    if let Some(g) = &app.generic_name {
+        consider(fuzzy_score_with_query(q, g), 0.8);
+    }
+    for k in &app.keywords {
+        consider(fuzzy_score_with_query(q, k), 0.5);
+    }
+    best
+}
+
+fn search_apps_impl(apps: &[DesktopApp], query: &str, limit: Option<usize>) -> Vec<DesktopApp> {
+    let query = query.trim();
+    if query.is_empty() {
+        return apps.iter().take(limit.unwrap_or(apps.len())).cloned().collect();
+    }
+    if limit == Some(0) {
+        return Vec::new();
+    }
+    let q: Vec<char> = query.to_lowercase().chars().collect();
+
+    if let Some(limit) = limit.filter(|&limit| limit < apps.len()) {
+        let mut heap = std::collections::BinaryHeap::with_capacity(limit);
+        for (index, app) in apps.iter().enumerate() {
+            let Some(score) = app_fuzzy_score(&q, app) else {
+                continue;
+            };
+            let candidate = RankedApp { score, index, app };
+            if heap.len() < limit {
+                heap.push(candidate);
+            } else if heap.peek().is_some_and(|worst| candidate.cmp(worst) == std::cmp::Ordering::Less) {
+                heap.pop();
+                heap.push(candidate);
+            }
+        }
+        let mut scored = heap.into_vec();
+        scored.sort_by(|a, b| a.cmp(b));
+        return scored.into_iter().map(|entry| entry.app.clone()).collect();
+    }
+
+    let mut scored: Vec<RankedApp<'_>> = apps
+        .iter()
+        .enumerate()
+        .filter_map(|(index, app)| app_fuzzy_score(&q, app).map(|score| RankedApp { score, index, app }))
+        .collect();
+    scored.sort_by(|a, b| a.cmp(b));
+    scored.into_iter().map(|entry| entry.app.clone()).collect()
+}
+
 /// keywords x0.5). An empty query returns every app in name order.
 pub fn search_apps(apps: &[DesktopApp], query: &str) -> Vec<DesktopApp> {
-    let q = query.trim();
-    if q.is_empty() {
-        return apps.to_vec();
-    }
-    let q: Vec<char> = q.to_lowercase().chars().collect();
-    let mut scored: Vec<(f64, &DesktopApp)> = apps
-        .iter()
-        .filter_map(|app| {
-            let mut best = fuzzy_score_with_query(&q, &app.name);
-            let mut consider = |s: Option<f64>, w: f64| {
-                if let Some(s) = s {
-                    let s = s * w;
-                    if best.map(|b| s > b).unwrap_or(true) {
-                        best = Some(s);
-                    }
-                }
-            };
-            if let Some(g) = &app.generic_name {
-                consider(fuzzy_score_with_query(&q, g), 0.8);
-            }
-            for k in &app.keywords {
-                consider(fuzzy_score_with_query(&q, k), 0.5);
-            }
-            best.map(|s| (s, app))
-        })
-        .collect();
-    // Stable sort keeps name order for equal scores.
-    scored.sort_by(|a, b| b.0.partial_cmp(&a.0).unwrap_or(std::cmp::Ordering::Equal));
-    scored.into_iter().map(|(_, app)| app.clone()).collect()
+    search_apps_impl(apps, query, None)
+}
+
+pub fn search_apps_limited(apps: &[DesktopApp], query: &str, limit: usize) -> Vec<DesktopApp> {
+    search_apps_impl(apps, query, Some(limit))
 }
 
 #[cfg(test)]
@@ -540,5 +720,114 @@ Type=Application
         assert_eq!(names, ["New Window", "New Private Window"]);
         assert_eq!(app.actions[1].exec, "firefox --private-window %u");
         assert_eq!(app.actions[1].icon.as_deref(), Some("firefox-private"));
+    }
+
+    #[test]
+    fn exec_args_handle_quotes_escapes_and_field_codes() {
+        let sample = r#"[Desktop Entry]
+Name=Quoted
+Exec=sh -c "echo hello world" "quote: \"yes\"" "slash: \\" "" "C:\Program Files" 100%% %u
+Type=Application
+"#;
+        let app = DesktopApp::parse_str(sample, Path::new("quoted.desktop")).unwrap();
+        assert_eq!(
+            app.clean_exec_args(),
+            vec![
+                "sh",
+                "-c",
+                "echo hello world",
+                "quote: \"yes\"",
+                "slash: \\",
+                "",
+                "C:\\Program Files",
+                "100%",
+            ]
+        );
+
+        let sample = r#"[Desktop Entry]
+Name=Fields
+Exec=app 'two words' two\ words --file=%f "--name=%c" \%u %% %F
+Type=Application
+"#;
+        let app = DesktopApp::parse_str(sample, Path::new("fields.desktop")).unwrap();
+        assert_eq!(app.clean_exec_args(), vec!["app", "two words", "two words", "--file=", "--name=", "%u", "%"]);
+
+        let sample = "[Desktop Entry]\nName=Empty\nExec=app \"%u\" \"\"\nType=Application\n";
+        let app = DesktopApp::parse_str(sample, Path::new("empty.desktop")).unwrap();
+        assert_eq!(app.clean_exec_args(), vec!["app", ""]);
+    }
+
+    #[test]
+    fn fuzzy_score_preserves_reference_behavior() {
+        fn reference(query: &str, text: &str) -> Option<f64> {
+            let q: Vec<char> = query.to_lowercase().chars().collect();
+            if q.is_empty() {
+                return Some(0.0);
+            }
+            let t: Vec<char> = text.to_lowercase().chars().collect();
+            let (mut qi, mut score, mut last) = (0usize, 0.0f64, -2isize);
+            for (ti, &c) in t.iter().enumerate() {
+                if qi == q.len() {
+                    break;
+                }
+                if c == q[qi] {
+                    score += if last == ti as isize - 1 { 5.0 } else { 1.0 };
+                    if ti == 0 || t[ti - 1] == ' ' || t[ti - 1] == '-' {
+                        score += 10.0;
+                    }
+                    last = ti as isize;
+                    qi += 1;
+                }
+            }
+            if qi < q.len() {
+                return None;
+            }
+            score -= t.len() as f64 * 0.1;
+            if t.starts_with(&q) {
+                score += 20.0;
+            }
+            Some(score)
+        }
+
+        let cases = [
+            ("", "Alacritty"),
+            ("al", "Alacritty"),
+            ("AL", "Alacritty"),
+            ("term", "Foot Terminal"),
+            ("xyz", "Alacritty"),
+            ("a-b", "A-B"),
+            ("a b", "A B"),
+            ("ος", "ΟΣ"),
+            ("σ", "ΟΣ"),
+            ("Σ", "ΟΣΑ"),
+            ("i", "İ"),
+            ("i\u{307}", "İ"),
+            ("ß", "ẞ"),
+        ];
+        for (query, text) in cases {
+            assert_eq!(fuzzy_score(query, text), reference(query, text), "query={query:?}, text={text:?}");
+        }
+    }
+
+    #[test]
+    fn limited_search_preserves_full_result_order() {
+        let names = ["Alpha", "Alpha", "Alpine", "Beta", "Alps", "Gamma", "Alpha Two", "ALPHA"];
+        let apps: Vec<DesktopApp> = names
+            .iter()
+            .enumerate()
+            .map(|(index, name)| {
+                let id = format!("app{index}");
+                let content = format!("[Desktop Entry]\nName={name}\nExec={id}\nType=Application\n");
+                DesktopApp::parse_str(&content, Path::new(&id)).unwrap()
+            })
+            .collect();
+
+        for query in ["", "al", "alpha", "a", "zzz"] {
+            let full = search_apps(&apps, query);
+            for limit in 0..=apps.len() + 2 {
+                let expected: Vec<DesktopApp> = full.iter().take(limit).cloned().collect();
+                assert_eq!(search_apps_limited(&apps, query, limit), expected, "query={query:?}, limit={limit}");
+            }
+        }
     }
 }
