@@ -383,10 +383,7 @@ pub fn load_all_desktop_apps() -> Vec<DesktopApp> {
     apps
 }
 
-/// prefix match; longer texts score slightly lower. None when `query` is not a subsequence.
-pub fn fuzzy_score(query: &str, text: &str) -> Option<f64> {
-    let q: Vec<char> = query.to_lowercase().chars().collect();
-    let t: Vec<char> = text.to_lowercase().chars().collect();
+fn fuzzy_score_chars(q: &[char], t: &[char]) -> Option<f64> {
     if q.is_empty() {
         return Some(0.0);
     }
@@ -408,10 +405,21 @@ pub fn fuzzy_score(query: &str, text: &str) -> Option<f64> {
         return None;
     }
     score -= t.len() as f64 * 0.1;
-    if t.starts_with(&q[..]) {
+    if t.starts_with(q) {
         score += 20.0;
     }
     Some(score)
+}
+
+fn fuzzy_score_with_query(q: &[char], text: &str) -> Option<f64> {
+    let t: Vec<char> = text.to_lowercase().chars().collect();
+    fuzzy_score_chars(q, &t)
+}
+
+/// prefix match; longer texts score slightly lower. None when `query` is not a subsequence.
+pub fn fuzzy_score(query: &str, text: &str) -> Option<f64> {
+    let q: Vec<char> = query.to_lowercase().chars().collect();
+    fuzzy_score_with_query(&q, text)
 }
 
 /// keywords x0.5). An empty query returns every app in name order.
@@ -420,10 +428,11 @@ pub fn search_apps(apps: &[DesktopApp], query: &str) -> Vec<DesktopApp> {
     if q.is_empty() {
         return apps.to_vec();
     }
+    let q: Vec<char> = q.to_lowercase().chars().collect();
     let mut scored: Vec<(f64, &DesktopApp)> = apps
         .iter()
         .filter_map(|app| {
-            let mut best = fuzzy_score(q, &app.name);
+            let mut best = fuzzy_score_with_query(&q, &app.name);
             let mut consider = |s: Option<f64>, w: f64| {
                 if let Some(s) = s {
                     let s = s * w;
@@ -433,10 +442,10 @@ pub fn search_apps(apps: &[DesktopApp], query: &str) -> Vec<DesktopApp> {
                 }
             };
             if let Some(g) = &app.generic_name {
-                consider(fuzzy_score(q, g), 0.8);
+                consider(fuzzy_score_with_query(&q, g), 0.8);
             }
             for k in &app.keywords {
-                consider(fuzzy_score(q, k), 0.5);
+                consider(fuzzy_score_with_query(&q, k), 0.5);
             }
             best.map(|s| (s, app))
         })

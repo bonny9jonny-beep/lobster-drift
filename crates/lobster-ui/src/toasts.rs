@@ -66,6 +66,7 @@ struct Popup {
     desktop_entry: String,
     /// (key, label), at most 3 shown.
     actions: Vec<(String, String)>,
+    action_rects: Vec<(f64, f64, f64, f64)>,
     action_hover: Option<usize>,
     timeout: Duration,
     phase: Phase,
@@ -419,6 +420,7 @@ impl Stack {
         if let Some(p) = self.popups.iter_mut().find(|p| p.nid == nid && p.phase != Phase::Leaving) {
             p.app_name = app_name;
             p.card_h = measure(&summary, &body, extra.actions.len(), preview_path(extra.image.as_deref(), extra.preview));
+            p.action_rects = action_rects(&extra.actions, p.card_h);
             p.summary = summary;
             p.body = body;
             p.timeout = timeout;
@@ -433,6 +435,7 @@ impl Stack {
             return;
         }
         let card_h = measure(&summary, &body, extra.actions.len(), preview_path(extra.image.as_deref(), extra.preview));
+        let action_rects = action_rects(&extra.actions, card_h);
         let uid = self.next_uid;
         self.next_uid = self.next_uid.wrapping_add(1).max(1);
         let g = &self.globals;
@@ -463,6 +466,7 @@ impl Stack {
             preview: extra.preview,
             desktop_entry: extra.desktop_entry,
             actions: extra.actions,
+            action_rects,
             action_hover: None,
             timeout,
             phase: Phase::Entering,
@@ -499,7 +503,7 @@ impl Stack {
 
     fn step(&mut self, qh: &QueueHandle<Self>) -> i32 {
         let now = Instant::now();
-        let style = self.style.clone();
+        let style = &self.style;
 
         // Phase changes and timers.
         for p in self.popups.iter_mut() {
@@ -595,7 +599,7 @@ impl Stack {
         let (x, y) = (self.ptr_pos.0 / self.style.scale, self.ptr_pos.1 / self.style.scale);
         let Some(p) = self.popup_mut(uid) else { return };
         let over_close = in_close(x, y);
-        let over_action = action_at(&p.actions, p.card_h, x, y);
+        let over_action = action_at(&p.action_rects, x, y);
         if over_action != p.action_hover {
             p.action_hover = over_action;
             p.dirty = true;
@@ -633,7 +637,7 @@ impl Stack {
         let (x, y) = (self.ptr_pos.0 / self.style.scale, self.ptr_pos.1 / self.style.scale);
         let style = self.style.clone();
         if let Some(p) = self.popup_mut(uid) {
-            if let Some(i) = action_at(&p.actions, p.card_h, x, y) {
+            if let Some(i) = action_at(&p.action_rects, x, y) {
                 if p.actions[i].0 == crate::nc::INLINE_REPLY {
                     // Popups take no keyboard: type the reply in the notification center.
                     crate::nc::open_reply(p.nid);
@@ -677,8 +681,8 @@ fn action_rects(actions: &[(String, String)], card_h: f64) -> Vec<(f64, f64, f64
         .collect()
 }
 
-fn action_at(actions: &[(String, String)], card_h: f64, x: f64, y: f64) -> Option<usize> {
-    action_rects(actions, card_h).iter().position(|r| x >= r.0 && x < r.0 + r.2 && y >= r.1 && y < r.1 + r.3)
+fn action_at(rects: &[(f64, f64, f64, f64)], x: f64, y: f64) -> Option<usize> {
+    rects.iter().position(|r| x >= r.0 && x < r.0 + r.2 && y >= r.1 && y < r.1 + r.3)
 }
 
 /// Send the chosen action to the app (through lobsterd, which owns the D-Bus name).
@@ -810,6 +814,7 @@ struct Content<'a> {
     preview: bool,
     desktop_entry: &'a str,
     actions: &'a [(String, String)],
+    action_rects: &'a [(f64, f64, f64, f64)],
     action_hover: Option<usize>,
 }
 
@@ -826,6 +831,7 @@ fn p_content(p: &Popup) -> Content<'_> {
         preview: p.preview,
         desktop_entry: &p.desktop_entry,
         actions: &p.actions,
+        action_rects: &p.action_rects,
         action_hover: p.action_hover,
     }
 }
@@ -884,7 +890,7 @@ fn draw_card(cr: *mut Cairo, c: Content, opacity: f64, style: &Style, theme: &Th
     }
 
     let inv = cb::hex_to_rgba(&theme.inverse_primary, 1.0);
-    for (i, (r, (_, label))) in action_rects(c.actions, c.h).into_iter().zip(c.actions.iter()).enumerate() {
+    for (i, (r, (_, label))) in c.action_rects.iter().copied().zip(c.actions.iter()).enumerate() {
         let hov = c.action_hover == Some(i);
         cb::fill_rounded_rect(cr, r.0, r.1, r.2, r.3, 12.0, with_alpha(fg, if hov { 0.85 } else { 0.2 } * a));
         let (lw, lh) = cb::measure_pango_text(cr, label, FONT_ACTION, (r.2 - 12.0) as i32, Some(1));

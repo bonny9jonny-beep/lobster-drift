@@ -1329,12 +1329,11 @@ impl SettingsView {
     }
 
     /// Rows shown in the pane: the current tab, or every match across tabs while searching.
-    fn shown_rows(&self) -> Vec<usize> {
-        let q = self.query();
+    fn shown_rows(&self, q: &str) -> Vec<usize> {
         WIDGET_SEARCH.store(!q.is_empty(), Relaxed);
         let mut v: Vec<usize> = (0..self.rows.len())
             .filter(|&i| (self.rows[i].visible)(&self.config))
-            .filter(|&i| if q.is_empty() { self.rows[i].tab == self.tab } else { self.row_matches(i, &q) })
+            .filter(|&i| if q.is_empty() { self.rows[i].tab == self.tab } else { self.row_matches(i, q) })
             .collect();
         v.sort_by_key(|&i| (self.rows[i].tab, i));
         // Headings: not in search results, and only with at least one row of their section.
@@ -1344,11 +1343,10 @@ impl SettingsView {
         (0..v.len()).filter(|&k| !heading(v[k]) || v.get(k + 1).is_some_and(|&n| !heading(n))).map(|k| v[k]).collect()
     }
 
-    fn tab_matches(&self, tab: usize) -> bool {
-        let q = self.search.text.trim().to_lowercase();
+    fn tab_matches(&self, tab: usize, q: &str) -> bool {
         q.is_empty()
-            || TABS[tab].to_lowercase().contains(&q)
-            || self.rows.iter().any(|r| r.tab == tab && (r.title.to_lowercase().contains(&q) || r.subtitle.to_lowercase().contains(&q)))
+            || TABS[tab].to_lowercase().contains(q)
+            || self.rows.iter().any(|r| r.tab == tab && (r.title.to_lowercase().contains(q) || r.subtitle.to_lowercase().contains(q)))
     }
 
     pub fn draw(&mut self, cr: *mut Cairo, card: Rect, style: &Style, theme: &Theme) {
@@ -1372,6 +1370,7 @@ impl SettingsView {
         self.hits.clear();
         self.control_rects.clear();
         self.time_scale = style.time_scale();
+        let query = self.query();
 
         if std::mem::replace(&mut self.tab_seen, self.tab) != self.tab {
             self.tab_since = std::time::Instant::now();
@@ -1379,7 +1378,7 @@ impl SettingsView {
         let look = layers::style_key(style, theme);
         // The card, and the content pane's background.
         // The tab's preview (if any) moves to a column on the right while the card is wide enough.
-        let searching_now = !self.query().is_empty();
+        let searching_now = !query.is_empty();
         let side_row = (!searching_now && card.w >= 1000.0)
             .then(|| self.rows.iter().position(|r| r.tab == self.tab && matches!(r.control, Control::Preview(_)) && (r.visible)(&self.config)))
             .flatten();
@@ -1406,7 +1405,7 @@ impl SettingsView {
         let reuse = !self.search_focus && self.sidebar_layer.as_ref().is_some_and(|(l, _)| l.fresh(side_key));
         if !reuse {
             let old = self.sidebar_layer.take().map(|(l, _)| l);
-            let layer = Layer::render(old, cr, side, style.scale, side_key, |cr| self.draw_sidebar(cr, card, style, theme, &p));
+            let layer = Layer::render(old, cr, side, style.scale, side_key, |cr| self.draw_sidebar(cr, card, style, theme, &p, &query));
             self.sidebar_layer = Some((layer, self.hits.clone()));
         }
         if let Some((l, hits)) = &self.sidebar_layer {
@@ -1415,7 +1414,7 @@ impl SettingsView {
                 self.hits.extend(hits.iter().copied());
             }
         }
-        let searching = !self.query().is_empty();
+        let searching = !query.is_empty();
         let ix = pane.x + PANE_PAD;
         let iw = pane.w - 2.0 * PANE_PAD;
         let hy = pane.y + PANE_PAD;
@@ -1476,8 +1475,7 @@ impl SettingsView {
                 self.previews.draw(cr, kind, Rect { x: col.x + 12.0, y: col.y + 12.0, w: col.w - 24.0, h: col.h - 24.0 }, &draft, &shown_theme(&draft, id), style, theme, &p);
             }
         }
-        let shown = self.shown_rows();
-        let query = self.query();
+        let shown = self.shown_rows(&query);
         // Rows that another setting shows or hides open and close; a tab change or a search
         // replaces them at once.
         let place = (!searching).then_some(self.tab);
@@ -2184,7 +2182,7 @@ impl SettingsView {
     }
 
     /// Search and the tabs; also notices a tab change and starts what enters with it.
-    fn draw_sidebar(&mut self, cr: *mut Cairo, card: Rect, style: &Style, theme: &Theme, p: &Palette) {
+    fn draw_sidebar(&mut self, cr: *mut Cairo, card: Rect, style: &Style, theme: &Theme, p: &Palette, query: &str) {
         let sx = card.x + MARGIN;
         let sy = card.y + MARGIN;
         let search = Rect { x: sx, y: sy, w: SIDEBAR_W, h: 36.0 };
@@ -2203,9 +2201,9 @@ impl SettingsView {
 
         let area = Rect { x: sx, y: sy + 36.0 + 16.0, w: SIDEBAR_W, h: card.y + card.h - MARGIN - (sy + 36.0 + 16.0) };
         self.tab_area = area;
-        let shown: Vec<usize> = (0..TABS.len()).filter(|&i| self.tab_matches(i)).collect();
+        let shown: Vec<usize> = (0..TABS.len()).filter(|&i| self.tab_matches(i, query)).collect();
         // Tops of the shown tabs; a group's name above its first one (not while searching).
-        let searching = !self.query().is_empty();
+        let searching = !query.is_empty();
         let mut tabs_h = 0.0;
         let mut group_names: Vec<(&str, f64)> = Vec::new();
         let tab_tops: Vec<(usize, f64)> = shown

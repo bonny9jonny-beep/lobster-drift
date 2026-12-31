@@ -73,9 +73,12 @@ const APP_PREFIX: &str = "lobster-quick:";
 
 /// The launcher's results for `query`: quick answers (as entries every launcher design can
 /// draw) above the matching apps; the web search only when no app matches.
-pub fn launcher_results(apps: &[lobster_common::apps::DesktopApp], query: &str) -> Vec<lobster_common::apps::DesktopApp> {
+pub fn launcher_results(
+    apps: &[lobster_common::apps::DesktopApp],
+    query: &str,
+    cfg: &lobster_common::Config,
+) -> Vec<lobster_common::apps::DesktopApp> {
     let mut found = with_actions(apps, lobster_common::apps::search_apps(apps, query), query);
-    let cfg = lobster_common::Config::load();
     if !cfg.quick_answers {
         return found;
     }
@@ -117,16 +120,22 @@ fn words_match(want: &[String], have: &[String]) -> bool {
 /// The app's actions matching `query`, as launcher entries. The query names the app first
 /// ("firefox private", "files new"), then words of the action; the app's name followed by a
 /// space (what Tab writes) lists all of them.
-fn actions_for(app: &lobster_common::apps::DesktopApp, query: &str) -> Vec<lobster_common::apps::DesktopApp> {
+fn actions_for(
+    app: &lobster_common::apps::DesktopApp,
+    q: &[String],
+    trailing: bool,
+) -> Vec<lobster_common::apps::DesktopApp> {
     if app.actions.is_empty() {
         return Vec::new();
     }
-    let q = words(query);
-    let trailing = query.ends_with(char::is_whitespace);
     let mut name = words(&app.name);
     name.push(app.id.to_lowercase());
     // Split the query into the app part and the action part; the longest app part wins.
-    let split = (1..=q.len()).rev().find(|&k| words_match(&q[..k], &name) && (k < q.len() || trailing) && q[..k].concat().chars().count() >= 2);
+    let split = (1..=q.len()).rev().find(|&k| {
+        words_match(&q[..k], &name)
+            && (k < q.len() || trailing)
+            && q[..k].iter().map(|w| w.chars().count()).sum::<usize>() >= 2
+    });
     let Some(k) = split else { return Vec::new() };
     let tail = &q[k..];
     app.actions
@@ -155,15 +164,18 @@ fn with_actions(apps: &[lobster_common::apps::DesktopApp], found: Vec<lobster_co
     if query.trim().is_empty() {
         return found;
     }
+    let q = words(query);
+    let trailing = query.ends_with(char::is_whitespace);
+    let found_ids: std::collections::HashSet<&str> = found.iter().map(|f| f.id.as_str()).collect();
     let mut lead = Vec::new();
-    let mut under: Vec<(String, Vec<lobster_common::apps::DesktopApp>)> = Vec::new();
+    let mut under: std::collections::HashMap<String, Vec<lobster_common::apps::DesktopApp>> = std::collections::HashMap::new();
     for app in apps {
-        let acts = actions_for(app, query);
+        let acts = actions_for(app, &q, trailing);
         if acts.is_empty() {
             continue;
         }
-        if found.iter().any(|f| f.id == app.id) {
-            under.push((app.id.clone(), acts));
+        if found_ids.contains(app.id.as_str()) {
+            under.insert(app.id.clone(), acts);
         } else {
             lead.extend(acts);
         }
@@ -171,12 +183,13 @@ fn with_actions(apps: &[lobster_common::apps::DesktopApp], found: Vec<lobster_co
     if lead.is_empty() && under.is_empty() {
         return found;
     }
+    drop(found_ids);
     let mut out = lead;
     for f in found {
         let id = f.id.clone();
         out.push(f);
-        if let Some(i) = under.iter().position(|(a, _)| *a == id) {
-            out.append(&mut under.remove(i).1);
+        if let Some(mut acts) = under.remove(&id) {
+            out.append(&mut acts);
         }
     }
     out
@@ -609,14 +622,19 @@ mod tests {
     #[test]
     fn app_actions() {
         let app = firefox();
-        let names = |q: &str| actions_for(&app, q).into_iter().map(|a| a.name).collect::<Vec<_>>();
+        let names = |q: &str| {
+            let query = words(q);
+            actions_for(&app, &query, q.ends_with(char::is_whitespace)).into_iter().map(|a| a.name).collect::<Vec<_>>()
+        };
         assert_eq!(names("firefox private"), ["New Private Window"]);
         assert_eq!(names("fire new"), ["New Window", "New Private Window"]);
         assert_eq!(names("firefox web browser "), ["New Window", "New Private Window"]);
         assert!(names("firefox").is_empty());
         assert!(names("f ").is_empty());
         assert!(names("firefox zzz").is_empty());
-        let a = &actions_for(&app, "firefox private")[0];
+        let query = words("firefox private");
+        let actions = actions_for(&app, &query, false);
+        let a = &actions[0];
         assert!(a.id.starts_with(ACTION_PREFIX));
         assert_eq!(a.icon.as_deref(), Some("firefox"));
         assert_eq!(complete_actions(&app).as_deref(), Some("Firefox Web Browser "));
