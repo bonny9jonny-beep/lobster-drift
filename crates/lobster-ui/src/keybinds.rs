@@ -298,4 +298,19 @@ mod tests {
         assert_eq!(pretty_key(" Return "), "↵");
         assert_eq!(pretty_key("XF86AudioMute"), "🔊 Mute");
     }
+
+    #[test]
+    fn split_handles_empty_and_nearest_boundaries() {
+        assert_eq!(split_point(&[]), 0);
+        assert_eq!(split_point(&[bind("A")]), 1);
+
+        let left: Vec<_> = ["A", "B", "B"].iter().map(|c| bind(c)).collect();
+        assert_eq!(split_point(&left), 1);
+
+        let right: Vec<_> = ["A", "B", "B", "A"].iter().map(|c| bind(c)).collect();
+        assert_eq!(split_point(&right), 3);
+
+        let same: Vec<_> = (0..8).map(|_| bind("A")).collect();
+        assert_eq!(split_point(&same), 4);
+    }
 }
