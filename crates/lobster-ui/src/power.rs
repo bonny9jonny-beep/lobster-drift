@@ -727,7 +727,6 @@ impl PowerView {
             let font = "Inter, Sans Medium 14px";
             let w = cb::measure_pango_text(cr, &text, font, 4000, Some(1)).0 as f64 + 48.0;
             let plate = Rect { x: cx - w / 2.0, y: cy + 212.0, w, h: 42.0 };
-            cb::drop_shadow(cr, plate.x, plate.y, plate.w, plate.h, 21.0, 16.0, 5.0, 0.32);
             cb::fill_rounded_rect(cr, plate.x, plate.y, plate.w, plate.h, 21.0, faded(style.card_bg, 0.97));
             cb::stroke_rounded_rect(cr, plate.x + 0.5, plate.y + 0.5, plate.w - 1.0, plate.h - 1.0, 21.0, faded(INK, 0.16), 1.0);
             centred(cr, plate, &text, font, style.fg);
@@ -890,7 +889,6 @@ fn card_face(act: Act, theme: &Theme, k: f64) -> Sprite {
     let shade = |f: f64| (tint.0 * f, tint.1 * f, tint.2 * f, 1.0);
     Sprite::new(w + 2.0 * CARD_MARGIN, h + 2.0 * CARD_MARGIN, k, |cr| {
         let (x, y) = (CARD_MARGIN, CARD_MARGIN);
-        cb::drop_shadow(cr, x, y, w, h, 22.0, 24.0, 10.0, 0.42);
         cb::fill_rounded_rect_gradient(cr, x, y, w, h, 22.0, shade(1.0), shade(0.42), 0.0, 1.0);
         cb::stroke_rounded_rect(cr, x + 0.5, y + 0.5, w - 1.0, h - 1.0, 22.0, faded(INK, 0.22), 1.0);
         svg::draw_path(cr, act.icon(), x + 22.0, y + 26.0, 68.0, INK, Some(1.6));

@@ -31,6 +31,7 @@ pub mod layout;
 pub mod looks;
 pub mod media_looks;
 pub mod panel;
+pub mod panel_status;
 pub mod shortcuts;
 pub mod styles;
 pub mod sysmon;

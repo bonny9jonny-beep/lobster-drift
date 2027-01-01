@@ -54,10 +54,9 @@ const COLLAPSE_FADE_BELOW: f64 = 0.3;
 /// Opening cards are opaque by this fraction of the way in (the blur appears with them).
 const ENTER_OPAQUE_AT: f64 = 0.35;
 
-/// Card motion springs: (response in seconds, damping ratio), as in SwiftUI / Android. A
-/// damping ratio below 1 settles with a slight, natural overshoot; 1 never overshoots.
-const SPRING_ENTER_SCALE: (f64, f64) = (0.22, 0.9);
-const SPRING_ENTER_SLIDE: (f64, f64) = (0.22, 0.9);
+/// Card motion springs use critical damping and never overshoot.
+const SPRING_ENTER_SCALE: (f64, f64) = (0.22, 1.0);
+const SPRING_ENTER_SLIDE: (f64, f64) = (0.22, 1.0);
 const SPRING_EXIT: (f64, f64) = (0.16, 1.0);
 /// Slides out at about the pace they came in (a faster exit read as a mismatch).
 const SPRING_EXIT_SLIDE: (f64, f64) = (0.20, 1.0);
@@ -75,12 +74,8 @@ pub struct Style {
     pub font_family: String,
     pub animations: bool,
     pub animation_speed: f64,
-    pub spring_bounce: f64,
-    pub glass_intensity: f64,
     pub dither_intensity: f64,
     pub blur: bool,
-    /// Drop shadow under modal cards (shadow.rs).
-    pub shadows: bool,
     pub dim_enabled: bool,
     pub dim_opacity: f64,
     /// Interface scale (design pixels to screen pixels), see `scale_for`.
@@ -116,8 +111,7 @@ fn valid_hex_color(value: &str) -> bool {
 
 impl Style {
     pub fn new(cfg: &Config, theme: &Theme) -> Self {
-        let glass = (cfg.shell_effects.glass_intensity as f64).clamp(0.0, 1.0);
-        let opacity = ((cfg.background_opacity as f64) * (1.0 - 0.10 * glass)).clamp(0.2, 1.0);
+        let opacity = (cfg.background_opacity as f64).clamp(0.2, 1.0);
         let font_family = if cfg.global_font.trim().is_empty() || cfg.global_font == "System Default" {
             "Inter, Sans".to_string()
         } else {
@@ -147,11 +141,8 @@ impl Style {
             font_family,
             animations: cfg.animations_enabled && !game_mode(),
             animation_speed: (cfg.animation_speed as f64).clamp(0.25, 4.0),
-            spring_bounce: (cfg.shell_effects.spring_bounce as f64).clamp(0.0, 1.0),
-            glass_intensity: glass,
             dither_intensity: (cfg.shell_effects.dither_intensity as f64).clamp(0.0, 1.0),
             blur: cfg.blur_enabled && !game_mode(),
-            shadows: cfg.shadows_enabled,
             dim_enabled: cfg.dim_enabled,
             dim_opacity: (cfg.dim_opacity as f64).clamp(0.0, 0.9),
             scale: scale_for(cfg.ui_scale, screen_height()),
@@ -161,10 +152,6 @@ impl Style {
     /// Factor applied to animation time (the global speed), or None when animations are off.
     pub fn time_scale(&self) -> Option<f64> {
         self.animations.then_some(self.animation_speed)
-    }
-
-    pub fn spring_damping(&self, strength: f64) -> f64 {
-        (1.0 - strength * self.spring_bounce).clamp(0.55, 1.0)
     }
 
     /// Scale a nominal duration by the global speed; 0 when animations are off.
@@ -267,14 +254,11 @@ fn dither_surface(
     }
 }
 
-/// Card background shared by the modal cards: the tinted fill, a soft sheen at the top (light
-/// falling on glass) and a hairline border that is lighter on the top edge.
+/// Card background shared by the modal cards.
 pub fn card_surface(cr: *mut crate::cairo_backend::Cairo, x: f64, y: f64, w: f64, h: f64, style: &Style) {
     use crate::cairo_backend as cb;
     let r = style.radius;
     cb::fill_rounded_rect(cr, x, y, w, h, r, style.card_bg);
-    let sheen = (1.0, 1.0, 1.0, 0.055 * style.glass_intensity);
-    cb::fill_rounded_rect_gradient(cr, x, y, w, h, r, sheen, (1.0, 1.0, 1.0, 0.0), 0.0, (160.0 / h.max(1.0)).min(0.45));
     dither_surface(cr, x, y, w, h, r, style.dither_intensity);
     card_edge(cr, x, y, w, h, style);
 }
@@ -283,7 +267,7 @@ pub fn card_surface(cr: *mut crate::cairo_backend::Cairo, x: f64, y: f64, w: f64
 /// launcher's wallpaper panel).
 pub fn card_edge(cr: *mut crate::cairo_backend::Cairo, x: f64, y: f64, w: f64, h: f64, style: &Style) {
     let b = style.card_border;
-    crate::cairo_backend::stroke_rounded_rect_gradient(cr, x + 0.5, y + 0.5, w - 1.0, h - 1.0, style.radius, (1.0, 1.0, 1.0, 0.16), (b.0, b.1, b.2, b.3 * 0.6), 1.0);
+    crate::cairo_backend::stroke_rounded_rect(cr, x + 0.5, y + 0.5, w - 1.0, h - 1.0, style.radius, b, 1.0);
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -312,7 +296,7 @@ impl Pose {
     pub const REST: Pose = Pose { tx: 0.0, ty: 0.0, scale: 1.0, alpha: 1.0, shown: 1.0, done: true };
 }
 
-pub use lobster_common::anim::BubbleSpring as Spring;
+pub use lobster_common::anim::Spring;
 
 /// A value that follows its target on a spring and keeps its velocity when the target changes
 /// mid-flight (OSD slide and level bar). Wall-clock based like Transition.
@@ -328,7 +312,7 @@ pub struct SpringValue {
 
 impl SpringValue {
     pub fn new(value: f64) -> SpringValue {
-        SpringValue { target: value, from: value, from_v: 0.0, start: Instant::now(), spring: Spring::new((1.0, 1.0)), time_scale: None }
+        SpringValue { target: value, from: value, from_v: 0.0, start: Instant::now(), spring: Spring::new(1.0), time_scale: None }
     }
 
     /// Value and velocity (units per second) now.
@@ -355,7 +339,7 @@ impl SpringValue {
     /// `set` with an explicit time scale (None: animations off).
     pub fn set_scaled(&mut self, target: f64, spring: (f64, f64), time_scale: Option<f64>) {
         let (v, dv) = self.state();
-        *self = SpringValue { target, from: v, from_v: dv, start: Instant::now(), spring: Spring::new(spring), time_scale };
+        *self = SpringValue { target, from: v, from_v: dv, start: Instant::now(), spring: Spring::new(spring.0), time_scale };
     }
 
     /// Jump to `value` without animating.
@@ -366,7 +350,7 @@ impl SpringValue {
     /// Head for `target` starting at the current value with velocity `v` (units per second).
     pub fn launch(&mut self, target: f64, v: f64, spring: (f64, f64), time_scale: Option<f64>) {
         let x = self.state().0;
-        *self = SpringValue { target, from: x, from_v: v, start: Instant::now(), spring: Spring::new(spring), time_scale };
+        *self = SpringValue { target, from: x, from_v: v, start: Instant::now(), spring: Spring::new(spring.0), time_scale };
     }
 
     /// Value for drawing: the target once settled within `eps`, otherwise the current value
@@ -411,7 +395,7 @@ impl Transition {
             Motion::Scale => SPRING_ENTER_SCALE,
             Motion::SlideLeft { .. } | Motion::SlideRight { .. } => SPRING_ENTER_SLIDE,
         };
-        Self { motion, entering: true, spring: Spring::new(spring), from: 0.0, from_v: 0.0, time_scale: style.time_scale(), min_scale: ENTER_SCALE, start: None }
+        Self { motion, entering: true, spring: Spring::new(spring.0), from: 0.0, from_v: 0.0, time_scale: style.time_scale(), min_scale: ENTER_SCALE, start: None }
     }
 
     /// Exit transition; `current` is the transition still running (an enter that is cut short).
@@ -421,7 +405,7 @@ impl Transition {
             Motion::Scale => SPRING_EXIT,
             Motion::SlideLeft { .. } | Motion::SlideRight { .. } => SPRING_EXIT_SLIDE,
         };
-        Self { motion, entering: false, spring: Spring::new(spring), from, from_v, time_scale: style.time_scale(), min_scale: EXIT_SCALE, start: None }
+        Self { motion, entering: false, spring: Spring::new(spring.0), from, from_v, time_scale: style.time_scale(), min_scale: EXIT_SCALE, start: None }
     }
 
     /// Scale the card has at progress 0 (Motion::Scale).
@@ -444,8 +428,7 @@ impl Transition {
         if self.entering { 1.0 } else { 0.0 }
     }
 
-    /// Progress (overshoots 1 slightly on enter), its velocity per second, and whether the
-    /// motion has settled.
+    /// Progress, its velocity per second, and whether the motion has settled.
     fn state(&self) -> (f64, f64, bool) {
         let target = self.target();
         let Some(k) = self.time_scale else { return (target, 0.0, true) };
@@ -514,7 +497,7 @@ const STAGGER_RISE: f64 = 12.0;
 
 thread_local! {
     /// When the opening card's first frame was shown, and the animation speed.
-    static ENTRANCE: std::cell::Cell<Option<(Instant, f64, f64)>> = const { std::cell::Cell::new(None) };
+    static ENTRANCE: std::cell::Cell<Option<(Instant, f64)>> = const { std::cell::Cell::new(None) };
     /// Set by anything drawn this frame that is still moving (stagger rows, scrollers, glides,
     /// fades); read by the frame loop so the card keeps re-rendering its content.
     static ANIM_PENDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -522,21 +505,18 @@ thread_local! {
 
 /// Start the row entrance of the card that is opening (call when its first frame is shown).
 pub fn begin_entrance(style: &Style) {
-    ENTRANCE.with(|e| e.set(style.time_scale().map(|k| (Instant::now(), k, style.spring_bounce))));
+    ENTRANCE.with(|e| e.set(style.time_scale().map(|k| (Instant::now(), k))));
 }
 
 /// Opacity and downward offset of row `index` of the opening card ((1, 0) once settled).
 pub fn stagger(index: usize) -> (f64, f64) {
-    let Some((start, k, bounce)) = ENTRANCE.with(|e| e.get()) else { return (1.0, 0.0) };
+    let Some((start, k)) = ENTRANCE.with(|e| e.get()) else { return (1.0, 0.0) };
     let ms = start.elapsed().as_secs_f64() * 1000.0 * k - index.min(STAGGER_ROWS) as f64 * STAGGER_STEP_MS;
-    let damping = (1.0 - 0.5 * bounce).clamp(0.55, 1.0);
-    let spring = lobster_common::anim::BubbleSpring::new((STAGGER_ROW_MS / 1000.0, damping));
-    let (displacement, velocity) = spring.eval(-1.0, 0.0, ms.max(0.0) / 1000.0);
-    let settled = spring.settled(displacement, velocity, 0.001);
-    if !settled {
+    let t = (ms.max(0.0) / STAGGER_ROW_MS).clamp(0.0, 1.0);
+    if t < 1.0 {
         keep_animating();
     }
-    let e = if settled { 1.0 } else { (1.0 + displacement).clamp(0.0, 1.0) };
+    let e = 1.0 - (1.0 - t).powi(3);
     (e, STAGGER_RISE * (1.0 - e))
 }
 
@@ -790,8 +770,8 @@ pub struct Glide {
     h: Option<SpringValue>,
 }
 
-/// Highlight glide: quick with a trace of overshoot.
-const SPRING_GLIDE: (f64, f64) = (0.26, 0.86);
+/// Highlight glide.
+const SPRING_GLIDE: (f64, f64) = (0.26, 1.0);
 
 impl Glide {
     /// Head for `y`, `h` (content coordinates); returns where to draw now. The first call, and
@@ -803,7 +783,7 @@ impl Glide {
     fn axis(v: &mut Option<SpringValue>, to: f64, style: &Style) -> f64 {
         let s = v.get_or_insert_with(|| SpringValue::new(to));
         if (s.target() - to).abs() > 1e-6 {
-            s.set(to, (SPRING_GLIDE.0, style.spring_damping(0.4)), style);
+            s.set(to, SPRING_GLIDE, style);
         }
         s.animated(0.2)
     }
@@ -829,8 +809,8 @@ impl<K> Default for Fades<K> {
 
 /// Hover fades in and out over about a tenth of a second.
 pub const SPRING_HOVER: (f64, f64) = (0.16, 1.0);
-/// Switch knobs travel with a slight bounce.
-pub const SPRING_KNOB: (f64, f64) = (0.30, 0.72);
+/// Switch knobs.
+pub const SPRING_KNOB: (f64, f64) = (0.30, 1.0);
 
 impl<K: std::hash::Hash + Eq + Clone> Fades<K> {
     /// Level of `key` heading for `on`, starting from 0 the first time (hover, press).
@@ -940,17 +920,13 @@ mod tests {
     }
 
     #[test]
-    fn springs_settle_and_overshoot_only_when_underdamped() {
-        let under = Spring::new((0.4, 0.8));
-        let (d, v) = under.eval(-1.0, 0.0, 3.0);
+    fn springs_settle_without_overshoot() {
+        let spring = Spring::new(0.4);
+        let (d, v) = spring.eval(-1.0, 0.0, 3.0);
         assert!(d.abs() < 1e-4 && v.abs() < 1e-3);
-        // Underdamped: passes the target (d > 0) at some point; critical: never does.
-        assert!((0..300).any(|i| under.eval(-1.0, 0.0, i as f64 / 300.0).0 > 0.0));
-        let crit = Spring::new((0.4, 1.0));
-        assert!((0..300).all(|i| crit.eval(-1.0, 0.0, i as f64 / 300.0).0 <= 1e-12));
-        // Velocity matches the derivative of displacement.
-        let (d1, v1) = under.eval(-1.0, 0.0, 0.1);
-        let (d2, _) = under.eval(-1.0, 0.0, 0.1 + 1e-6);
+        assert!((0..300).all(|i| spring.eval(-1.0, 0.0, i as f64 / 300.0).0 <= 1e-12));
+        let (d1, v1) = spring.eval(-1.0, 0.0, 0.1);
+        let (d2, _) = spring.eval(-1.0, 0.0, 0.1 + 1e-6);
         assert!(((d2 - d1) / 1e-6 - v1).abs() < 1e-3);
     }
 

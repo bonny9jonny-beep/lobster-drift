@@ -396,9 +396,6 @@ fn palette(cr: *mut Cairo, r: Rect, c: &Config, style: &Style, theme: &Theme, p:
         }
         let w = (pic.w * 0.62).min(340.0);
         let card = Rect { x: pic.x + (pic.w - w) / 2.0, y: pic.y + 18.0, w, h: pic.h - 36.0 };
-        if c.shadows_enabled {
-            drop_shadow(cr, card.x, card.y, card.w, card.h, style.radius, 16.0, 6.0, 0.5);
-        }
         crate::ui::card_surface(cr, card.x, card.y, card.w, card.h, style);
         let (x, w) = (card.x + 18.0, card.w - 36.0);
         draw_in_box(cr, "Lobster Drift", &TextStyle { family: &p.family, px: 15.0, bold: true, color: p.fg }, x, card.y + 14.0, w - 60.0, 20.0, Align::Start);

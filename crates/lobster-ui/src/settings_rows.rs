@@ -44,39 +44,8 @@ pub(crate) fn rows() -> Vec<Row> {
     out
 }
 
-fn window_shaders() -> bool {
-    lobster_common::compositor::capabilities().has_shaders
-}
-
-fn window_physics() -> bool {
-    lobster_common::compositor::capabilities().has_window_physics
-}
-
 fn window_color() -> bool {
     lobster_common::compositor::capabilities().has_color_controls
-}
-
-fn window_checking() -> bool {
-    lobster_common::driftwm::available()
-        && lobster_common::compositor::probe_state() == lobster_common::compositor::ProbeState::Unknown
-}
-
-fn window_unavailable() -> bool {
-    lobster_common::driftwm::available()
-        && lobster_common::compositor::probe_state() == lobster_common::compositor::ProbeState::Unavailable
-}
-
-fn window_empty() -> bool {
-    lobster_common::driftwm::available()
-        && lobster_common::compositor::probe_state() == lobster_common::compositor::ProbeState::Ready
-        && !lobster_common::compositor::window_effects_available()
-}
-
-fn window_section() -> bool {
-    lobster_common::compositor::window_effects_available()
-        || window_checking()
-        || window_unavailable()
-        || window_empty()
 }
 
 fn rows_tab0() -> Vec<Row> {
@@ -121,17 +90,11 @@ fn rows_tab0() -> Vec<Row> {
             control: Slider { min: 1.0, max: 5.0, step: 1.0, get: |c| lobster_common::blur::level(c.blur_strength) as f64, set: |c, v| c.blur_strength = v.round() as f32, fmt: |v| format!("Level {:.0}", v) } },
         Row { tab: 0, title: "Blur Widgets", subtitle: "Compositor blur behind the desktop widgets' cards. Each widget has its own switch under Widgets.", visible: |c| c.blur_enabled,
             control: Switch(|c| c.widget_blur, |c, v| c.widget_blur = v) },
-        Row { tab: 0, title: "Window Shadows", subtitle: "Soft drop shadow under cards.", visible: always,
-            control: Switch(|c| c.shadows_enabled, |c, v| c.shadows_enabled = v) },
         Row { tab: 0, title: "Window Background Opacity", subtitle: "Opacity of every card's background.", visible: always,
             control: Slider { min: 0.2, max: 1.0, step: 0.01, get: |c| c.background_opacity as f64, set: |c, v| c.background_opacity = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
         Row { tab: 0, title: "Window Corner Radius", subtitle: "Corner rounding of every card.", visible: always,
             control: Slider { min: 0.0, max: 36.0, step: 1.0, get: |c| c.window_radius as f64, set: |c, v| c.window_radius = v as u32, fmt: |v| format!("{:.0} px", v) } },
         heading(0, "Shell Effects"),
-        Row { tab: 0, title: "Spring Bounce", subtitle: "Overshoot and damping for shell popups, notifications and launcher entries.", visible: always,
-            control: Slider { min: 0.0, max: 1.0, step: 0.05, get: |c| c.shell_effects.spring_bounce as f64, set: |c, v| c.shell_effects.spring_bounce = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
-        Row { tab: 0, title: "Glass Intensity", subtitle: "Alpha glass and sheen for shell surfaces, with a solid fallback when blur is unavailable.", visible: always,
-            control: Slider { min: 0.0, max: 1.0, step: 0.05, get: |c| c.shell_effects.glass_intensity as f64, set: |c, v| c.shell_effects.glass_intensity = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
         Row { tab: 0, title: "Surface Dither", subtitle: "Subtle static noise on shell surfaces to reduce dark gradient banding.", visible: always,
             control: Slider { min: 0.0, max: 1.0, step: 0.05, get: |c| c.shell_effects.dither_intensity as f64, set: |c, v| c.shell_effects.dither_intensity = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
         Row { tab: 0, title: "Shell Accent", subtitle: "Accent for shell controls; Auto follows the active colour theme.", visible: always,
@@ -141,27 +104,6 @@ fn rows_tab0() -> Vec<Row> {
                 set: |c, v| c.shell_effects.accent = v.to_string(),
                 fonts: false,
             } },
-        Row { tab: 0, title: "Window Effects", subtitle: "", visible: |_| window_section(), control: Heading },
-        Row { tab: 0, title: "", subtitle: "Checking compositor window effects…", visible: |_| window_checking(), control: Note },
-        Row { tab: 0, title: "", subtitle: "Compositor window effects are unavailable; shell effects remain active.", visible: |_| window_unavailable(), control: Note },
-        Row { tab: 0, title: "", subtitle: "This compositor does not expose window effects.", visible: |_| window_empty(), control: Note },
-        Row { tab: 0, title: "Window Shader", subtitle: "Compositor shader and window visual effect, chosen like a theme.", visible: |_| window_shaders(),
-            control: Combo {
-                options: |_| crate::settings::opts(&[("None", "none"), ("Wobbly", "wobbly"), ("Bubble", "bubble"), ("Crisp SDR", "crisp_sdr")]),
-                get: |c| c.driftwm_effects.shader.mode.clone(),
-                set: |c, v| c.driftwm_effects.shader.mode = v.to_string(),
-                fonts: false,
-            } },
-        Row { tab: 0, title: "Shader Intensity", subtitle: "Strength of the selected compositor shader.", visible: |c| window_shaders() && c.driftwm_effects.shader.mode != "none",
-            control: Slider { min: 0.0, max: 1.0, step: 0.05, get: |c| c.driftwm_effects.shader.intensity as f64, set: |c, v| c.driftwm_effects.shader.intensity = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
-        Row { tab: 0, title: "Window Physics", subtitle: "Spring motion and elastic collisions between compositor windows.", visible: |_| window_physics(),
-            control: Switch(|c| c.driftwm_effects.physics.enabled, |c, v| c.driftwm_effects.physics.enabled = v) },
-        Row { tab: 0, title: "Bounciness", subtitle: "Elastic collision and output-bound bounce strength.", visible: |c| window_physics() && c.driftwm_effects.physics.enabled,
-            control: Slider { min: 0.0, max: 1.0, step: 0.05, get: |c| c.driftwm_effects.physics.restitution as f64, set: |c, v| c.driftwm_effects.physics.restitution = v as f32, fmt: |v| format!("{:.0}%", v * 100.0) } },
-        Row { tab: 0, title: "Physics Damping", subtitle: "How quickly window motion slows down.", visible: |c| window_physics() && c.driftwm_effects.physics.enabled,
-            control: Slider { min: 0.0, max: 20.0, step: 0.5, get: |c| c.driftwm_effects.physics.damping as f64, set: |c, v| c.driftwm_effects.physics.damping = v as f32, fmt: |v| format!("{:.1}", v) } },
-        Row { tab: 0, title: "Window Gap", subtitle: "Minimum gap used by compositor window collisions.", visible: |c| window_physics() && c.driftwm_effects.physics.enabled,
-            control: Slider { min: 0.0, max: 64.0, step: 1.0, get: |c| c.driftwm_effects.physics.gap as f64, set: |c, v| c.driftwm_effects.physics.gap = v as f32, fmt: |v| format!("{:.0} px", v) } },
         Row { tab: 0, title: "Window Color", subtitle: "", visible: |_| window_color(), control: Heading },
         Row { tab: 0, title: "Color Space", subtitle: "sRGB for typical panels, or DCI-P3 for a P3-capable output.", visible: |_| window_color(),
             control: Combo {

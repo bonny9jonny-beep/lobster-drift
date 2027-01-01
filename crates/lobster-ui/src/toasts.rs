@@ -12,7 +12,7 @@
 
 use std::time::{Duration, Instant};
 
-use lobster_common::anim::BubbleSpring;
+use lobster_common::anim::Spring;
 use lobster_common::{Config, NotifOverlayMessage, Theme};
 use wayland_client::protocol::{wl_buffer, wl_callback, wl_pointer, wl_shm_pool, wl_surface};
 use wayland_client::{Connection, Dispatch, EventQueue, QueueHandle, WEnum};
@@ -124,7 +124,7 @@ impl Placement {
     }
 
     /// Margins for a popup whose stack offset from the edge is `y` and whose slide position is
-    /// `x` (HIDDEN_X..REST_X, overshooting past REST_X).
+    /// `x` (HIDDEN_X..REST_X).
     fn margins(&self, y: f64, x: f64, card_h: f64) -> (i32, i32, i32, i32) {
         let (mut edge, mut side) = (y, x);
         if self.side == 0 {
@@ -159,7 +159,7 @@ fn sample(p: &Popup, style: &Style, now: Instant) -> (f64, f64, f64) {
             let x = if duration <= 0.0 {
                 REST_X
             } else {
-                let (displacement, _) = BubbleSpring::new((duration / 1000.0, style.spring_damping(0.65)))
+                let (displacement, _) = Spring::new(duration / 1000.0)
                     .eval(HIDDEN_X - REST_X, 0.0, ms / 1000.0);
                 REST_X + displacement
             };
@@ -183,7 +183,7 @@ fn phase_done(p: &Popup, style: &Style, now: Instant) -> bool {
             if duration <= 0.0 {
                 true
             } else {
-                let spring = BubbleSpring::new((duration / 1000.0, style.spring_damping(0.65)));
+                let spring = Spring::new(duration / 1000.0);
                 let (displacement, velocity) = spring.eval(HIDDEN_X - REST_X, 0.0, ms / 1000.0);
                 ms >= duration && spring.settled(displacement, velocity, 0.5)
             }

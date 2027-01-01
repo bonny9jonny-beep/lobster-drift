@@ -1,13 +1,11 @@
 // anim.rs — Lobster Drift animation physics engine
 //
-// - OutBack with configurable overshoot (default 2.0)
 // - OutCubic (fast enter, gentle deceleration)
 // - InCubic (smooth acceleration for dismissals)
 // - InOutCubic / Linear
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum AnimationCurve {
-    OutBack { overshoot: f64 },
     OutCubic,
     InCubic,
     InOutCubic,
@@ -40,10 +38,6 @@ impl SpringAnimation {
         }
     }
 
-    pub fn out_back(start_val: f64, target_val: f64, duration_ms: u64, overshoot: f64) -> Self {
-        Self::new(start_val, target_val, duration_ms, AnimationCurve::OutBack { overshoot })
-    }
-
     pub fn out_cubic(start_val: f64, target_val: f64, duration_ms: u64) -> Self {
         Self::new(start_val, target_val, duration_ms, AnimationCurve::OutCubic)
     }
@@ -69,11 +63,6 @@ impl SpringAnimation {
         let t = (self.elapsed_ms as f64 / self.duration_ms as f64).clamp(0.0, 1.0);
 
         let progress = match self.curve {
-            AnimationCurve::OutBack { overshoot } => {
-                let s = overshoot;
-                let c3 = s + 1.0;
-                1.0 + c3 * (t - 1.0).powi(3) + s * (t - 1.0).powi(2)
-            }
             AnimationCurve::OutCubic => 1.0 - (1.0 - t).powi(3),
             AnimationCurve::InCubic => t.powi(3),
             AnimationCurve::InOutCubic => {
@@ -100,36 +89,23 @@ impl SpringAnimation {
 }
 
 #[derive(Clone, Copy, Debug)]
-pub struct BubbleSpring {
+pub struct Spring {
     omega: f64,
-    zeta: f64,
 }
 
-impl BubbleSpring {
-    pub fn new((response, damping): (f64, f64)) -> Self {
+impl Spring {
+    pub fn new(response: f64) -> Self {
         Self {
             omega: std::f64::consts::TAU / response.max(0.001),
-            zeta: damping.max(0.05),
         }
     }
 
     pub fn eval(&self, d0: f64, v0: f64, t: f64) -> (f64, f64) {
         let t = t.max(0.0);
         let w = self.omega;
-        if self.zeta < 1.0 {
-            let a = self.zeta * w;
-            let wd = w * (1.0 - self.zeta * self.zeta).sqrt();
-            let b = (v0 + a * d0) / wd;
-            let (s, c) = (wd * t).sin_cos();
-            let e = (-a * t).exp();
-            let d = e * (d0 * c + b * s);
-            let v = e * (-a * (d0 * c + b * s) + (-d0 * wd * s + b * wd * c));
-            (d, v)
-        } else {
-            let b = v0 + w * d0;
-            let e = (-w * t).exp();
-            (e * (d0 + b * t), e * (b - w * (d0 + b * t)))
-        }
+        let b = v0 + w * d0;
+        let e = (-w * t).exp();
+        (e * (d0 + b * t), e * (b - w * (d0 + b * t)))
     }
 
     pub fn settled(&self, displacement: f64, velocity: f64, epsilon: f64) -> bool {
@@ -140,19 +116,13 @@ impl BubbleSpring {
 
 #[cfg(test)]
 mod tests {
-    use super::BubbleSpring;
+    use super::Spring;
 
     #[test]
-    fn underdamped_spring_overshoots_and_settles() {
-        let spring = BubbleSpring::new((0.4, 0.65));
-        assert!((0..300).any(|i| spring.eval(-1.0, 0.0, i as f64 / 300.0).0 > 0.0));
+    fn spring_settles_without_overshoot() {
+        let spring = Spring::new(0.4);
+        assert!((0..300).all(|i| spring.eval(-1.0, 0.0, i as f64 / 300.0).0 <= 0.000001));
         let (d, v) = spring.eval(-1.0, 0.0, 5.0);
         assert!(spring.settled(d, v, 0.0001));
-    }
-
-    #[test]
-    fn critically_damped_spring_does_not_overshoot() {
-        let spring = BubbleSpring::new((0.4, 1.0));
-        assert!((0..300).all(|i| spring.eval(-1.0, 0.0, i as f64 / 300.0).0 <= 0.000001));
     }
 }

@@ -5,8 +5,6 @@ use std::path::{Path, PathBuf};
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 #[serde(default)]
 pub struct ShellEffectsConfig {
-    pub spring_bounce: f32,
-    pub glass_intensity: f32,
     pub dither_intensity: f32,
     pub accent: String,
 }
@@ -14,8 +12,6 @@ pub struct ShellEffectsConfig {
 impl Default for ShellEffectsConfig {
     fn default() -> Self {
         Self {
-            spring_bounce: 0.35,
-            glass_intensity: 0.65,
             dither_intensity: 0.35,
             accent: "auto".to_string(),
         }
@@ -44,10 +40,6 @@ pub struct Config {
 
     #[serde(default = "default_blur_strength")]
     pub blur_strength: f32,
-
-    /// Soft drop shadow under modal cards (drawn on an unblurred surface below the card).
-    #[serde(default = "default_true")]
-    pub shadows_enabled: bool,
 
     #[serde(default)]
     pub blue_light_enabled: bool,
@@ -981,7 +973,7 @@ fn default_depth_threshold() -> u32 { 30 }
 fn default_depth_feather() -> u32 { 8 }
 
 /// Every module the bar can show: config id and the name shown in Settings.
-pub const BAR_MODULES: [(&str, &str); 11] = [
+pub const BAR_MODULES: [(&str, &str); 13] = [
     ("launcher", "Launcher"),
     ("workspaces", "Workspaces"),
     ("canvas", "driftwm Canvas"),
@@ -990,6 +982,8 @@ pub const BAR_MODULES: [(&str, &str); 11] = [
     ("weather", "Weather"),
     ("sysmon", "System Monitor"),
     ("updates", "Updates"),
+    ("wifi", "Wi-Fi"),
+    ("bluetooth", "Bluetooth"),
     ("tray", "System Tray"),
     ("notifications", "Notifications"),
     ("power", "Power"),
@@ -1076,7 +1070,7 @@ impl Default for BarConfig {
             autohide: false,
             left: list(&["launcher", "workspaces"]),
             center: list(&["clock"]),
-            right: list(&["mpris", "sysmon", "updates", "tray", "notifications", "power"]),
+            right: list(&["mpris", "sysmon", "updates", "wifi", "bluetooth", "tray", "notifications", "power"]),
             workspace_style: "numbers".into(),
             workspace_hide_empty: false,
             clock_format: "%H:%M".into(),
@@ -1233,7 +1227,6 @@ impl Default for Config {
             blur_enabled: default_true(),
             widget_blur: default_true(),
             blur_strength: default_blur_strength(),
-            shadows_enabled: default_true(),
             blue_light_enabled: false,
             blue_light_mode: default_blue_light_mode(),
             blue_light_night_start: default_night_start(),
@@ -1582,6 +1575,15 @@ mod tests {
     }
 
     #[test]
+    fn connectivity_modules_are_available() {
+        let bar = BarConfig::default();
+        assert!(BAR_MODULES.iter().any(|(id, _)| *id == "wifi"));
+        assert!(BAR_MODULES.iter().any(|(id, _)| *id == "bluetooth"));
+        assert!(bar.section_of("wifi").is_some());
+        assert!(bar.section_of("bluetooth").is_some());
+    }
+
+    #[test]
     fn configs_from_before_the_bar_and_dock_load_with_both_off() {
         let cfg: Config = serde_json::from_str("{}").unwrap();
         assert!(!cfg.bar.enabled && !cfg.dock.enabled);
@@ -1595,9 +1597,7 @@ mod tests {
     fn configs_from_before_driftwm_effects_keep_the_defaults() {
         let cfg: Config = serde_json::from_str("{}").unwrap();
         assert_eq!(cfg.driftwm_effects, crate::driftwm::EffectsState::default());
-        let cfg: Config = serde_json::from_str(r#"{"driftwm_effects":{"shader":{"mode":"bubble"}}}"#).unwrap();
-        assert_eq!(cfg.driftwm_effects.shader.mode, "bubble");
-        assert_eq!(cfg.driftwm_effects.shader.intensity, 0.35);
+        let cfg: Config = serde_json::from_str(r#"{"driftwm_effects":{"shader":{"mode":"bubble"},"physics":{"enabled":true}}}"#).unwrap();
         assert_eq!(cfg.driftwm_effects.color, crate::driftwm::ColorSettings::default());
     }
 
@@ -1605,9 +1605,9 @@ mod tests {
     fn configs_from_before_shell_effects_keep_the_defaults() {
         let cfg: Config = serde_json::from_str("{}").unwrap();
         assert_eq!(cfg.shell_effects, ShellEffectsConfig::default());
-        let cfg: Config = serde_json::from_str(r#"{"shell_effects":{"spring_bounce":0.8}}"#).unwrap();
-        assert_eq!(cfg.shell_effects.spring_bounce, 0.8);
-        assert_eq!(cfg.shell_effects.glass_intensity, ShellEffectsConfig::default().glass_intensity);
+        let cfg: Config = serde_json::from_str(r#"{"shell_effects":{"spring_bounce":0.8,"glass_intensity":0.2}}"#).unwrap();
+        assert_eq!(cfg.shell_effects.dither_intensity, ShellEffectsConfig::default().dither_intensity);
+        assert_eq!(cfg.shell_effects.accent, ShellEffectsConfig::default().accent);
     }
 
     #[test]

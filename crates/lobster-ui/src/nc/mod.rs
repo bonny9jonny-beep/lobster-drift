@@ -238,12 +238,6 @@ enum Hit {
     AppMute(usize),
     /// Footer output panel: open the Sound page.
     AudioPage,
-    DriftShader(usize),
-    DriftIntensity,
-    DriftPhysics,
-    DriftRestitution,
-    DriftDamping,
-    DriftGap,
     DriftColorSpace(usize),
     DriftSaturation,
     DriftContrast,
@@ -2302,7 +2296,7 @@ impl NcView {
                 self.motion(x, y);
                 Effect::Redraw
             }
-            Some(h @ (Hit::DriftIntensity | Hit::DriftRestitution | Hit::DriftDamping | Hit::DriftGap | Hit::DriftSaturation | Hit::DriftContrast | Hit::DriftGamma | Hit::DriftSdrWhite)) => {
+            Some(h @ (Hit::DriftSaturation | Hit::DriftContrast | Hit::DriftGamma | Hit::DriftSdrWhite)) => {
                 self.drag = Some(Drag::Drift(h));
                 self.motion(x, y);
                 Effect::Redraw
@@ -2481,7 +2475,7 @@ impl NcView {
                 self.sink_t.set(0.0, ANIM_MED_MS);
                 self.set_tab(TAB_AUDIO);
             }
-            Hit::DriftShader(_) | Hit::DriftIntensity | Hit::DriftPhysics | Hit::DriftRestitution | Hit::DriftDamping | Hit::DriftGap | Hit::DriftColorSpace(_) | Hit::DriftSaturation | Hit::DriftContrast | Hit::DriftGamma | Hit::DriftSdrWhite | Hit::DriftDither => self.driftwm_activate(h),
+            Hit::DriftColorSpace(_) | Hit::DriftSaturation | Hit::DriftContrast | Hit::DriftGamma | Hit::DriftSdrWhite | Hit::DriftDither => self.driftwm_activate(h),
             Hit::AudioSec(_) | Hit::AudioDefault(_) | Hit::AudioVol(_) | Hit::AudioBal(_) | Hit::AudioMute(_) | Hit::AudioPick(_) | Hit::AudioChoice(_) => self.audio_activate(h),
             Hit::AppMute(i) => {
                 if let Some((_, _, ids, _, muted)) = self.mixer.get(i) {

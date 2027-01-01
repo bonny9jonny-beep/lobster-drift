@@ -18,6 +18,7 @@ use super::canvas;
 use super::dbus::{MediaState, TrayItem};
 use super::layout::Rect;
 use super::panel::PanelHit;
+use super::panel_status;
 use super::sysmon::Stats;
 use super::text::{draw_in_box, measure, Align, TextStyle};
 use super::widgets::{LocalTime, Look, Rgba, TrayIcon};
@@ -40,7 +41,7 @@ const END_PAD: f64 = 8.0;
 /// Longest media title on a horizontal bar.
 const TITLE_MAX: f64 = 220.0;
 /// The active workspace's marker gliding between workspaces.
-const SPRING_GLIDE: (f64, f64) = (0.32, 0.82);
+const SPRING_GLIDE: (f64, f64) = (0.32, 1.0);
 
 /// The bar's styles as (label, value), in Settings' order.
 pub const STYLES: [(&str, &str); 6] = [("Classic", "classic"), ("Lobster Drift", "lobster"), ("Serpantinum", "serpantinum"), ("Halftone", "halftone"), ("Terminal", "terminal"), ("Constellation", "constellation")];
@@ -126,6 +127,7 @@ pub struct BarView<'a> {
     pub media: Option<&'a MediaState>,
     pub stats: Stats,
     pub updates: Option<super::updates::Updates>,
+    pub status: Option<&'a panel_status::PanelStatus>,
     pub now: &'a LocalTime,
     pub hover: Option<PanelHit>,
     /// driftwm's canvas state, when driftwm is the compositor.
@@ -260,7 +262,7 @@ fn module_len(cr: *mut Cairo, id: &str, v: &BarView, vertical: bool, t: f64) -> 
             Some(_) if vertical => cell(t),
             Some(n) => cell(t) + measure(cr, &n.to_string(), &font(v.look, 13.0, true, v.look.fg)).0.ceil() + 8.0,
         },
-        "launcher" | "notifications" | "power" => cell(t),
+        "launcher" | "notifications" | "power" | "wifi" | "bluetooth" => cell(t),
         _ => 0.0,
     }
 }
@@ -313,6 +315,20 @@ fn icon_button(cr: *mut Cairo, r: Rect, hit: PanelHit, icon: &str, filled: bool,
     draw_hover(cr, b, level, v.look);
     let i = (b.w * 0.56).round();
     crate::svg::draw_path(cr, icon, b.x + (b.w - i) / 2.0, b.y + (b.h - i) / 2.0, i, v.look.fg, if filled { None } else { Some(2.0) });
+    hits.push((hit, b));
+}
+
+fn connectivity_button(cr: *mut Cairo, r: Rect, hit: PanelHit, icon: &str, on: bool, available: bool, v: &BarView, st: &mut BarState, hits: &mut Vec<(PanelHit, Rect)>) {
+    let b = centered(r, r.w.min(r.h));
+    let level = st.fades.level(hit, v.hover == Some(hit), v.style);
+    draw_hover(cr, b, level, v.look);
+    let i = (b.w * 0.56).round();
+    let color = if on && available {
+        v.look.fg
+    } else {
+        (v.look.fg.0, v.look.fg.1, v.look.fg.2, v.look.fg.3 * 0.45)
+    };
+    crate::svg::icon(cr, icon, b.x + (b.w - i) / 2.0, b.y + (b.h - i) / 2.0, i, color, !on || !available);
     hits.push((hit, b));
 }
 
@@ -631,6 +647,20 @@ fn draw_module(cr: *mut Cairo, id: &str, r: Rect, vertical: bool, t: f64, v: &Ba
             hits.push((PanelHit::Launcher, r));
         }
         "launcher" => logo_button(cr, r, v, st, hits),
+        "wifi" => {
+            let (icon, on, available) = v.status.map_or(("wifi", false, false), |s| {
+                if s.net.ethernet_connected {
+                    ("ethernet", true, true)
+                } else {
+                    ("wifi", s.net.wifi_enabled, s.net.wifi_present())
+                }
+            });
+            connectivity_button(cr, r, PanelHit::Wifi, icon, on, available, v, st, hits);
+        }
+        "bluetooth" => {
+            let (on, available) = v.status.map_or((false, false), |s| (s.bt.powered, s.bt.adapter));
+            connectivity_button(cr, r, PanelHit::Bluetooth, "bluetooth", on, available, v, st, hits);
+        }
         "notifications" => icon_button(cr, r, PanelHit::Notifications, ICON_BELL, false, v, st, hits),
         "power" => icon_button(cr, r, PanelHit::Power, ICON_POWER, false, v, st, hits),
         "updates" => draw_updates(cr, r, vertical, t, v, st, hits),
@@ -821,6 +851,7 @@ pub fn draw_preview(cr: *mut Cairo, w: f64, h: f64, base: &BarConfig, style: &st
         media: Some(&media),
         stats: Stats { cpu: 12, memory: 41, temperature: Some(48) },
         updates: None,
+        status: None,
         now: &now,
         hover: None,
         canvas: None,
@@ -848,7 +879,7 @@ mod tests {
             let mut c = cfg.bar.clone();
             c.set_style(style);
             c.position = "top".into();
-            let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, now: &now, hover: None, canvas: None };
+            let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, status: None, now: &now, hover: None, canvas: None };
             let mut line = format!("{style:>14}:");
             for case in ["rest", "glide", "event"] {
                 let mut st = BarState::default();
@@ -919,7 +950,7 @@ mod tests {
                     c.set_style(style);
                     c.position = position.into();
                     c.workspace_hide_empty = false;
-                    let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, now: &now, hover: None, canvas: None };
+                    let view = BarView { cfg: &c, look: &look, style: &ui, workspaces: &workspaces, tray: &[], tray_icons: &[], media: Some(&media), stats: Stats { cpu: 12, memory: 41, temperature: Some(48) }, updates: None, status: None, now: &now, hover: None, canvas: None };
                     let mut st = BarState::default();
                     st.events.fixed = event;
                     if gliding {

@@ -85,8 +85,6 @@ impl Default for ShaderSettings {
 #[serde(default)]
 pub struct EffectsState {
     pub color: ColorSettings,
-    pub physics: PhysicsSettings,
-    pub shader: ShaderSettings,
 }
 
 fn color_request(settings: &ColorSettings) -> Result<String, String> {
@@ -101,7 +99,7 @@ fn physics_request(settings: &PhysicsSettings) -> String {
 }
 
 fn shader_request(settings: &ShaderSettings) -> Result<String, String> {
-    if !matches!(settings.mode.as_str(), "none" | "wobbly" | "bubble" | "crisp_sdr") {
+    if !matches!(settings.mode.as_str(), "none" | "crisp_sdr") {
         return Err(format!("unknown driftwm shader mode: {}", settings.mode));
     }
     Ok(serde_json::json!({"set_shader": settings}).to_string())
@@ -131,8 +129,8 @@ pub fn effect_state() -> Result<EffectsState, String> {
 
 pub fn apply_effects(settings: &EffectsState) -> Result<(), String> {
     set_color(&settings.color)?;
-    set_physics(&settings.physics)?;
-    set_shader(&settings.shader)
+    set_physics(&PhysicsSettings::default())?;
+    set_shader(&ShaderSettings::default())
 }
 
 /// One snapshot of the compositor, as `driftwm msg state` reports it.
@@ -545,10 +543,6 @@ mod tests {
         assert_eq!(effects.color.contrast, 1.04);
         assert!(effects.color.dither);
         assert_eq!(effects.color.color_space, "srgb");
-        assert_eq!(effects.physics.restitution, 0.35);
-        assert!(!effects.physics.enabled);
-        assert_eq!(effects.shader.mode, "none");
-        assert_eq!(effects.shader.intensity, 0.35);
     }
 
     #[test]
@@ -558,11 +552,10 @@ mod tests {
         assert!((color["set_color"]["saturation"].as_f64().unwrap() - 1.08).abs() < 0.000001);
         assert_eq!(color["set_color"]["dither"], true);
         assert_eq!(color["set_color"]["color_space"], "srgb");
-        let physics: Value = serde_json::from_str(&physics_request(&effects.physics)).unwrap();
-        assert!((physics["set_physics"]["restitution"].as_f64().unwrap() - 0.35).abs() < 0.000001);
-        let shader: Value = serde_json::from_str(&shader_request(&ShaderSettings { mode: "bubble".into(), intensity: 0.5 }).unwrap()).unwrap();
-        assert_eq!(shader["set_shader"]["mode"], "bubble");
-        assert_eq!(shader["set_shader"]["intensity"], 0.5);
+        let physics: Value = serde_json::from_str(&physics_request(&PhysicsSettings::default())).unwrap();
+        assert_eq!(physics["set_physics"]["enabled"], false);
+        let shader: Value = serde_json::from_str(&shader_request(&ShaderSettings::default()).unwrap()).unwrap();
+        assert_eq!(shader["set_shader"]["mode"], "none");
     }
 
     #[test]
@@ -570,14 +563,14 @@ mod tests {
         let reply: Value = serde_json::from_str(r#"{"Ok":{"effect_state":{"color":{"saturation":1.2,"contrast":1.1,"gamma":1.0,"dither":true,"sdr_white":1.0},"physics":{"enabled":true,"restitution":0.4,"damping":5.0,"gap":8.0},"shader":{"mode":"crisp_sdr","intensity":0.35}}}}"#).unwrap();
         let effects = effect_state_from(&reply).unwrap();
         assert_eq!(effects.color.saturation, 1.2);
-        assert!(effects.physics.enabled);
-        assert_eq!(effects.shader.mode, "crisp_sdr");
     }
 
     #[test]
-    fn rejects_unknown_shader_modes() {
-        let settings = ShaderSettings { mode: "unknown".into(), intensity: 0.35 };
-        assert!(shader_request(&settings).is_err());
+    fn rejects_removed_shader_modes() {
+        for mode in ["bubble", "wobbly", "unknown"] {
+            let settings = ShaderSettings { mode: mode.into(), intensity: 0.35 };
+            assert!(shader_request(&settings).is_err());
+        }
         let color = ColorSettings { color_space: "unknown".into(), ..ColorSettings::default() };
         assert!(color_request(&color).is_err());
     }

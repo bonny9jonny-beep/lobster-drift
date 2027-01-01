@@ -334,7 +334,6 @@ impl CardView for ClipboardView {
             let t = "Clear History (Ctrl+Backspace)";
             let (tw, th) = cb::measure_pango_text(cr, t, tf, 1000, Some(1));
             let tip = Rect { x: self.clear_btn.x - 8.0 - tw as f64 - 16.0, y: self.clear_btn.y + 14.0 - (th as f64 + 8.0) / 2.0, w: tw as f64 + 16.0, h: th as f64 + 8.0 };
-            cb::drop_shadow(cr, tip.x, tip.y, tip.w, tip.h, 4.0, 8.0, 2.0, 0.4);
             cb::fill_rounded_rect(cr, tip.x, tip.y, tip.w, tip.h, 4.0, cb::hex_to_rgba(&theme.surface, 1.0));
             cb::stroke_rounded_rect(cr, tip.x + 0.5, tip.y + 0.5, tip.w - 1.0, tip.h - 1.0, 4.0, cb::hex_to_rgba(&theme.outline_variant, 1.0), 1.0);
             cb::draw_pango_text(cr, tip.x + 8.0, tip.y + 4.0, t, tf, cb::hex_to_rgba(&theme.on_surface, 1.0), None);
@@ -346,7 +345,6 @@ impl CardView for ClipboardView {
             let t = b.tip(pinned);
             let (tw, th) = cb::measure_pango_text(cr, t, tf, 1000, Some(1));
             let tip = Rect { x: (r.x + BTN / 2.0 - (tw as f64 + 16.0) / 2.0).min(card.x + card.w - 8.0 - tw as f64 - 16.0), y: r.y + BTN + 10.0, w: tw as f64 + 16.0, h: th as f64 + 8.0 };
-            cb::drop_shadow(cr, tip.x, tip.y, tip.w, tip.h, 4.0, 8.0, 2.0, 0.4);
             cb::fill_rounded_rect(cr, tip.x, tip.y, tip.w, tip.h, 4.0, cb::hex_to_rgba(&theme.surface, 1.0));
             cb::stroke_rounded_rect(cr, tip.x + 0.5, tip.y + 0.5, tip.w - 1.0, tip.h - 1.0, 4.0, cb::hex_to_rgba(&theme.outline_variant, 1.0), 1.0);
             cb::draw_pango_text(cr, tip.x + 8.0, tip.y + 4.0, t, tf, cb::hex_to_rgba(&theme.on_surface, 1.0), None);

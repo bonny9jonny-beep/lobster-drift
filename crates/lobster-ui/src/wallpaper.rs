@@ -31,10 +31,10 @@ use crate::waker::Waker;
 
 pub const PANEL_H: f64 = 618.0;
 const SKEW: f64 = -0.25;
-/// Carousel motion (response s, damping): settles with a hint of overshoot.
-const SPRING_MOVE: (f64, f64) = (0.32, 0.88);
+/// Carousel motion (response s, damping).
+const SPRING_MOVE: (f64, f64) = (0.32, 1.0);
 /// The filter strip sliding in and out, and its selection ring moving between tiles.
-const SPRING_STRIP: (f64, f64) = (0.32, 0.86);
+const SPRING_STRIP: (f64, f64) = (0.32, 1.0);
 /// The large preview changing to another filter.
 const SPRING_PREVIEW: (f64, f64) = (0.24, 1.0);
 const TILE: f64 = 72.0;
@@ -372,7 +372,6 @@ impl WallpaperView {
         let x = (pill.x + (pill.w - w) / 2.0).clamp(panel_x + 8.0, panel_x + width - w - 8.0);
         let y = pill.y + pill.h + 8.0 - (1.0 - level) * 6.0;
         unsafe { cairo_push_group(cr) };
-        drop_shadow(cr, x, y, w, h, 12.0, 14.0, 4.0, 0.3);
         fill_rounded_rect(cr, x, y, w, h, 12.0, (0.0, 0.0, 0.0, 0.82));
         fill_rounded_rect(cr, x, y, w, h, 12.0, style.card_bg);
         let mut ly = y + TIP_PAD;
