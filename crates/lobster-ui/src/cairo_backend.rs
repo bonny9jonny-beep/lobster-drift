@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+use std::borrow::Cow;
 use std::ffi::CString;
 use std::os::raw::{c_char, c_void};
 use std::path::{Path, PathBuf};
@@ -611,12 +612,31 @@ pub fn new_layout(cr: *mut Cairo, spec: &str) -> *mut PangoLayout {
     }
 }
 
+fn set_layout_text(layout: *mut PangoLayout, text: &str) {
+    unsafe {
+        if text.contains('\0') || text.len() > i32::MAX as usize {
+            if let Ok(c_text) = CString::new(text) {
+                pango_layout_set_text(layout, c_text.as_ptr(), -1);
+            }
+            return;
+        }
+        pango_layout_set_text(layout, text.as_ptr().cast(), text.len() as i32);
+    }
+}
+
 /// Font specs in the code use the default family "Inter, Sans"; swap in the configured one.
 /// Specs naming another family (icon fonts, monospace) are left untouched.
-fn apply_global_font(spec: &str) -> String {
+fn apply_global_font(spec: &str) -> Cow<'_, str> {
     match spec.strip_prefix("Inter, Sans") {
-        Some(rest) => GLOBAL_FONT.with(|f| format!("{}{}", f.borrow(), rest)),
-        None => spec.to_string(),
+        Some(rest) => GLOBAL_FONT.with(|f| {
+            let font = f.borrow();
+            if font.as_str() == "Inter, Sans" {
+                Cow::Borrowed(spec)
+            } else {
+                Cow::Owned(format!("{}{}", font, rest))
+            }
+        }),
+        None => Cow::Borrowed(spec),
     }
 }
 
@@ -788,10 +808,8 @@ pub fn draw_pango_text(
     max_width: Option<i32>,
 ) {
     unsafe {
-        let layout = new_layout(cr, &apply_global_font(font_spec));
-        if let Ok(c_text) = CString::new(text) {
-            pango_layout_set_text(layout, c_text.as_ptr(), -1);
-        }
+        let layout = new_layout(cr, apply_global_font(font_spec).as_ref());
+        set_layout_text(layout, text);
         if let Some(mw) = max_width {
             // Pango width in PANGO_SCALE (1024)
             pango_layout_set_width(layout, mw * 1024);
@@ -847,9 +865,9 @@ pub enum Span {
 /// `edit_text` with byte ranges styled (`Span`), and where the given byte `indices` are.
 fn styled_layout(cr: *mut Cairo, text: &str, font_spec: &str, width: f64, spans: &[(usize, usize, Span)]) -> *mut PangoLayout {
     unsafe {
-        let layout = new_layout(cr, &apply_global_font(font_spec));
-        let c_text = CString::new(text.replace('\0', "")).unwrap_or_default();
-        pango_layout_set_text(layout, c_text.as_ptr(), -1);
+        let layout = new_layout(cr, apply_global_font(font_spec).as_ref());
+        let layout_text = if text.contains('\0') { Cow::Owned(text.replace('\0', "")) } else { Cow::Borrowed(text) };
+        set_layout_text(layout, layout_text.as_ref());
         pango_layout_set_width(layout, (width * 1024.0) as i32);
         pango_layout_set_wrap(layout, 2); // PANGO_WRAP_WORD_CHAR
         if !spans.is_empty() {
@@ -947,10 +965,8 @@ pub fn draw_pango_text_wrapped(
     max_lines: Option<i32>,
 ) -> (i32, i32) {
     unsafe {
-        let layout = new_layout(cr, &apply_global_font(font_spec));
-        if let Ok(c_text) = CString::new(text) {
-            pango_layout_set_text(layout, c_text.as_ptr(), -1);
-        }
+        let layout = new_layout(cr, apply_global_font(font_spec).as_ref());
+        set_layout_text(layout, text);
         pango_layout_set_width(layout, max_width * 1024);
         pango_layout_set_wrap(layout, 0); // PANGO_WRAP_WORD
         if let Some(lines) = max_lines {
@@ -981,10 +997,8 @@ pub fn measure_pango_text(
     max_lines: Option<i32>,
 ) -> (i32, i32) {
     unsafe {
-        let layout = new_layout(cr, &apply_global_font(font_spec));
-        if let Ok(c_text) = CString::new(text) {
-            pango_layout_set_text(layout, c_text.as_ptr(), -1);
-        }
+        let layout = new_layout(cr, apply_global_font(font_spec).as_ref());
+        set_layout_text(layout, text);
         pango_layout_set_width(layout, max_width * 1024);
         pango_layout_set_wrap(layout, 0);
         if let Some(lines) = max_lines {
