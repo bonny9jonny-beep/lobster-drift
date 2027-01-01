@@ -1572,9 +1572,9 @@ impl UiState {
                     let sw = dw;
                     let py = ((dh - wallpaper::PANEL_H) / 2.0).round();
                     self.card_bounds = self.desired_card_rect();
-                    let (style, theme) = (self.style.clone(), self.theme.clone());
+                    let (style, theme) = (&self.style, &self.theme);
                     if let Some(v) = self.wallpaper.as_mut() {
-                        v.draw(cr, 0.0, py, sw, &style, &theme);
+                        v.draw(cr, 0.0, py, sw, style, theme);
                         if v.animating() {
                             is_animating = true;
                         }
@@ -1583,9 +1583,9 @@ impl UiState {
                 UiMode::Settings => {
                     let card = self.design_card();
                     self.card_bounds = self.desired_card_rect();
-                    let (style, theme) = (self.style.clone(), self.theme.clone());
+                    let (style, theme) = (&self.style, &self.theme);
                     if let Some(sv) = self.settings.as_mut() {
-                        sv.draw(cr, card, &style, &theme);
+                        sv.draw(cr, card, style, theme);
                     }
                 }
                 UiMode::Osd { .. } => {
@@ -1597,9 +1597,9 @@ impl UiState {
                 UiMode::Launcher | UiMode::Spotlight | UiMode::Power | UiMode::Clipboard | UiMode::Emoji | UiMode::Keybinds | UiMode::Notes | UiMode::Event | UiMode::Calendar | UiMode::Phone | UiMode::Prompt | UiMode::Trim | UiMode::DownloadConfirm | UiMode::Downloads | UiMode::CompEdit | UiMode::Guide => {
                     let card = self.design_card();
                     self.card_bounds = self.desired_card_rect();
-                    let (style, theme) = (self.style.clone(), self.theme.clone());
+                    let (style, theme) = (&self.style, &self.theme);
                     if let Some(v) = self.view.as_mut() {
-                        v.draw(cr, card, &style, &theme);
+                        v.draw(cr, card, style, theme);
                         is_animating |= v.animating();
                     }
                 }
@@ -1607,9 +1607,9 @@ impl UiState {
                     let card = nc::card_rect(&self.config.notification_center_position, dw, dh);
                     let s = ui_scale;
                     self.card_bounds = ((card.x * s) as i32, (card.y * s) as i32, (card.w * s) as i32, (card.h * s) as i32);
-                    let (style, theme) = (self.style.clone(), self.theme.clone());
+                    let (style, theme) = (&self.style, &self.theme);
                     if let Some(v) = self.nc.as_mut() {
-                        v.draw(cr, card, &style, &theme);
+                        v.draw(cr, card, style, theme);
                         is_animating |= v.animating();
                     }
                 }
