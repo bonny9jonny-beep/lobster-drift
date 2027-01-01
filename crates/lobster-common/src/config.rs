@@ -973,7 +973,7 @@ fn default_depth_threshold() -> u32 { 30 }
 fn default_depth_feather() -> u32 { 8 }
 
 /// Every module the bar can show: config id and the name shown in Settings.
-pub const BAR_MODULES: [(&str, &str); 11] = [
+pub const BAR_MODULES: [(&str, &str); 13] = [
     ("launcher", "Launcher"),
     ("workspaces", "Workspaces"),
     ("canvas", "driftwm Canvas"),
@@ -982,6 +982,8 @@ pub const BAR_MODULES: [(&str, &str); 11] = [
     ("weather", "Weather"),
     ("sysmon", "System Monitor"),
     ("updates", "Updates"),
+    ("wifi", "Wi-Fi"),
+    ("bluetooth", "Bluetooth"),
     ("tray", "System Tray"),
     ("notifications", "Notifications"),
     ("power", "Power"),
@@ -1068,7 +1070,7 @@ impl Default for BarConfig {
             autohide: false,
             left: list(&["launcher", "workspaces"]),
             center: list(&["clock"]),
-            right: list(&["mpris", "sysmon", "updates", "tray", "notifications", "power"]),
+            right: list(&["mpris", "sysmon", "updates", "wifi", "bluetooth", "tray", "notifications", "power"]),
             workspace_style: "numbers".into(),
             workspace_hide_empty: false,
             clock_format: "%H:%M".into(),
@@ -1570,6 +1572,15 @@ mod tests {
         // Past the end means last.
         bar.place("clock", Some((1, 9)));
         assert_eq!(bar.center, ["clock"]);
+    }
+
+    #[test]
+    fn connectivity_modules_are_available() {
+        let bar = BarConfig::default();
+        assert!(BAR_MODULES.iter().any(|(id, _)| *id == "wifi"));
+        assert!(BAR_MODULES.iter().any(|(id, _)| *id == "bluetooth"));
+        assert!(bar.section_of("wifi").is_some());
+        assert!(bar.section_of("bluetooth").is_some());
     }
 
     #[test]

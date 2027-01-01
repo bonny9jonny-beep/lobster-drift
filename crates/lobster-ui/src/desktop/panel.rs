@@ -20,7 +20,7 @@ use crate::cairo_backend::*;
 use super::dbus::{DbusCmd, MenuEntry};
 use super::layout::Rect;
 use super::widgets::LocalTime;
-use super::{bar, dock, sysmon, windows, Desk, PointerOn, ShmBuf};
+use super::{bar, dock, panel_status, sysmon, windows, Desk, PointerOn, ShmBuf};
 
 /// A frame callback that has not arrived by now belongs to a surface that went off screen.
 const FRAME_TIMEOUT: Duration = Duration::from_millis(300);
@@ -54,6 +54,8 @@ pub enum PanelHit {
     Launcher,
     Notifications,
     Power,
+    Wifi,
+    Bluetooth,
     Tray(usize),
     MediaPrev,
     MediaPlay,
@@ -147,6 +149,8 @@ pub struct Panels {
     pub bar_strip: Option<Strip>,
     pub bar_state: bar::BarState,
     pub dock_state: dock::DockState,
+    pub status: panel_status::PanelStatus,
+    status_seen: u64,
     pub hover: Option<PanelHit>,
     clients_seen: u64,
     catalog_seen: u64,
@@ -228,6 +232,10 @@ impl Desk {
             sysmon::start(self.waker.clone());
         }
         sysmon::set_wanted(wants_stats);
+        let wants_status = bar_on && (self.config.bar.section_of("wifi").is_some() || self.config.bar.section_of("bluetooth").is_some());
+        if wants_status {
+            panel_status::start(self.waker.clone());
+        }
         let wants_updates = bar_on && self.config.bar.section_of("updates").is_some();
         let c = &self.config;
         super::updates::configure(wants_updates || c.update_notifications || c.updates_tray, c.update_notifications, c.bar.updates_interval_hours, &self.waker);
@@ -459,6 +467,7 @@ impl Desk {
             media: self.media.as_ref(),
             stats: sysmon::snapshot(),
             updates: super::updates::snapshot(),
+            status: Some(&self.panels.status),
             now: &now,
             hover: self.panels.hover,
             canvas: canvas.as_ref(),
@@ -524,6 +533,12 @@ impl Desk {
         }
         let mut next: Option<i32> = None;
         if self.panels.bar.is_some() {
+            let status = panel_status::generation();
+            if status != self.panels.status_seen {
+                self.panels.status_seen = status;
+                self.panels.status = panel_status::snapshot();
+                self.mark_panel(PanelId::Bar, qh);
+            }
             let stats = sysmon::generation() + (super::updates::generation() << 32);
             let now = LocalTime::now();
             if stats != self.panels.stats_seen || bar::clock_text(&self.config.bar, &now) != self.panels.bar_state.clock {
@@ -656,6 +671,8 @@ impl Desk {
             PanelHit::Launcher if button == BTN_LEFT => run_ctl(&["launcher", "toggle"]),
             PanelHit::Notifications if button == BTN_LEFT => run_ctl(&["notif", "toggle"]),
             PanelHit::Power if button == BTN_LEFT => run_ctl(&["power", "toggle"]),
+            PanelHit::Wifi if button == BTN_LEFT => open_notification_center(crate::nc::TAB_NET),
+            PanelHit::Bluetooth if button == BTN_LEFT => open_notification_center(crate::nc::TAB_BT),
             PanelHit::Clock if button == BTN_LEFT => run_ctl(&["calendar", "toggle"]),
             PanelHit::Updates if button == BTN_LEFT => super::updates::run_update(&self.config.bar.updates_command),
             PanelHit::Updates => super::updates::recheck(),
@@ -777,6 +794,13 @@ fn launch(app: Option<&lobster_common::apps::DesktopApp>) {
         Some(Ok(child)) => crate::reap(child),
         Some(Err(e)) => eprintln!("[lobster-dock] cannot launch: {e}"),
         None => {}
+    }
+}
+
+fn open_notification_center(tab: usize) {
+    crate::nc::open_on_tab(tab);
+    if let Err(e) = lobster_common::ipc::request(&lobster_common::IpcCommand::Notif(lobster_common::ipc::NotifAction::Toggle)) {
+        eprintln!("[lobster-desktop] notification center: {e}");
     }
 }
 
