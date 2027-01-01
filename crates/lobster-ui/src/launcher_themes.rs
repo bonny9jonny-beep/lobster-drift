@@ -1058,7 +1058,6 @@ fn deck_face(app: &DesktopApp, k: f64) -> Face {
     let mut name_h = 0.0;
     let base = Sprite::new(w + 2.0 * DECK_MARGIN, h + 2.0 * DECK_MARGIN, k, |cr| {
         let (x, y) = (DECK_MARGIN, DECK_MARGIN);
-        cb::drop_shadow(cr, x, y, w, h, 22.0, 26.0, 10.0, 0.42);
         cb::fill_rounded_rect_gradient(cr, x, y, w, h, 22.0, shade(t, 0.74, 1.0), shade(t, 0.30, 1.0), 0.0, 1.0);
         cb::stroke_rounded_rect(cr, x + 0.5, y + 0.5, w - 1.0, h - 1.0, 22.0, faded(INK, 0.22), 1.0);
         icon(cr, app, x + 26.0, y + 28.0, 96.0, 1.0);
@@ -1092,7 +1091,6 @@ impl DeckLauncher {
 
 /// A floating plate for text, readable over any wallpaper.
 fn deck_plate(cr: *mut Cairo, r: Rect, style: &Style) {
-    cb::drop_shadow(cr, r.x, r.y, r.w, r.h, r.h / 2.0, 18.0, 6.0, 0.34);
     cb::fill_rounded_rect(cr, r.x, r.y, r.w, r.h, r.h / 2.0, faded(style.card_bg, 0.97));
     cb::stroke_rounded_rect(cr, r.x + 0.5, r.y + 0.5, r.w - 1.0, r.h - 1.0, r.h / 2.0, faded(INK, 0.16), 1.0);
 }

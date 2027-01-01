@@ -708,20 +708,6 @@ pub fn stroke_rounded_rect_gradient(cr: *mut Cairo, x: f64, y: f64, w: f64, h: f
     }
 }
 
-/// Soft drop shadow under a floating rounded rect (dropdowns, tooltips): stacked rounded rects
-/// growing outwards with falling alpha approximate a gaussian blur of `spread` px, offset down
-/// by `dy`. Draw it before the element itself.
-pub fn drop_shadow(cr: *mut Cairo, x: f64, y: f64, w: f64, h: f64, r: f64, spread: f64, dy: f64, alpha: f64) {
-    const STEPS: usize = 8;
-    for i in (0..STEPS).rev() {
-        let t = (i as f64 + 1.0) / STEPS as f64;
-        let g = spread * t;
-        // Each layer adds a little: the sum falls off smoothly towards the outer edge.
-        let a = alpha * (1.0 - t).powi(2) / STEPS as f64 * 3.0;
-        fill_rounded_rect(cr, x - g, y - g + dy, w + 2.0 * g, h + 2.0 * g, r + g, (0.0, 0.0, 0.0, a));
-    }
-}
-
 pub fn stroke_rounded_rect(
     cr: *mut Cairo,
     x: f64,

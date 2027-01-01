@@ -85,7 +85,7 @@ fn on_off(label: &str, on: bool) -> String {
 /// The line under a tab's name: how things are set now.
 pub fn summary(tab: usize, c: &Config) -> String {
     let parts: Vec<String> = match tab {
-        0 => vec![title_case(&c.matugen_mode), on_off("Blur", c.blur_enabled), on_off("Shadows", c.shadows_enabled), on_off("Animations", c.animations_enabled)],
+        0 => vec![title_case(&c.matugen_mode), on_off("Blur", c.blur_enabled), on_off("Animations", c.animations_enabled)],
         1 => vec![if c.wallpaper_daemon == "lobster-video" { "Video wallpaper".into() } else { "Still wallpaper".into() }, on_off("Depth effect", c.depth_enabled)],
         2 => vec!["Layout and hot corners".into()],
         3 => vec!["What the desktop shows, and how".into()],

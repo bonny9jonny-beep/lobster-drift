@@ -1,6 +1,6 @@
 //!
 //! A 320x64 card at the bottom centre of the screen. It slides up from below the screen edge on
-//! a spring (slight overshoot), stays 2 s after the last update and slides back down on a
+//! a critically damped spring, stays 2 s after the last update and slides back down on a
 //! critically damped spring; the level bar follows key presses on a spring too, keeping its
 //! speed when the value changes again. The surface is exactly the card and the slide moves the
 //! layer surface's

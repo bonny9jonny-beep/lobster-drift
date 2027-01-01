@@ -817,10 +817,10 @@ fn apply_driftwm_effects(cfg: &Config) {
                 lobster_common::driftwm::set_color(&effects.color)?;
             }
             if capabilities.has_window_physics {
-                lobster_common::driftwm::set_physics(&effects.physics)?;
+                lobster_common::driftwm::set_physics(&Default::default())?;
             }
             if capabilities.has_shaders {
-                lobster_common::driftwm::set_shader(&effects.shader)?;
+                lobster_common::driftwm::set_shader(&Default::default())?;
             }
             Ok(())
         })();

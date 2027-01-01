@@ -30,7 +30,7 @@ fn mix(a: Rgba, b: Rgba, t: f64) -> Rgba {
     crate::ui::mix(a, b, t)
 }
 
-/// overshoot slightly while it springs; `hover`: hover level 0..1 (see `ui::Fades`).
+/// `hover`: hover level 0..1 (see `ui::Fades`).
 pub fn switch(cr: *mut Cairo, r: Rect, on: f64, hover: f64, p: &Palette) {
     switch_pressed(cr, r, on, hover, 0.0, p)
 }
@@ -241,7 +241,6 @@ impl Dropdown {
         self.rect = Rect { x, y, w, h };
 
         let bg = (p.card.0, p.card.1, p.card.2, 0.98);
-        drop_shadow(cr, x, y, w, h, 12.0, 14.0, 4.0, 0.45);
         fill_rounded_rect(cr, x, y, w, h, 12.0, bg);
         stroke_rounded_rect(cr, x + 0.5, y + 0.5, w - 1.0, h - 1.0, 12.0, with_alpha(p.outline, 1.0), 1.0);
 

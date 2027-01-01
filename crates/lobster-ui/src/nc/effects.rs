@@ -47,98 +47,6 @@ impl NcView {
             r.x,
             y,
             22.0,
-            "Window effect",
-            &font(13.0, "Bold"),
-            alpha(p.fg, 0.8),
-            None,
-        );
-        y += 26.0;
-        let mode = self.driftwm_effects.shader.mode.clone();
-        let modes = ["none", "wobbly", "bubble", "crisp_sdr"];
-        let selected = modes.iter().position(|m| *m == mode).unwrap_or(0);
-        let choices = [
-            ("None", Hit::DriftShader(0)),
-            ("Wobbly", Hit::DriftShader(1)),
-            ("Bubble", Hit::DriftShader(2)),
-            ("Crisp SDR", Hit::DriftShader(3)),
-        ];
-        y += self.effect_choices(cr, r.x, y, r.w, &choices, selected, p);
-        y += 8.0;
-        if mode != "none" {
-            y += self.effect_slider(
-                cr,
-                r.x,
-                y,
-                r.w,
-                "Shader intensity",
-                Hit::DriftIntensity,
-                self.driftwm_effects.shader.intensity as f64,
-                0.0,
-                1.0,
-                |v| format!("{:.0}%", v * 100.0),
-                p,
-            );
-        }
-
-        y += self.effect_switch(
-            cr,
-            r.x,
-            y,
-            r.w,
-            "Window physics",
-            Hit::DriftPhysics,
-            self.driftwm_effects.physics.enabled,
-            0,
-            p,
-        );
-        if self.driftwm_effects.physics.enabled {
-            y += self.effect_slider(
-                cr,
-                r.x,
-                y,
-                r.w,
-                "Bounciness",
-                Hit::DriftRestitution,
-                self.driftwm_effects.physics.restitution as f64,
-                0.0,
-                1.0,
-                |v| format!("{:.0}%", v * 100.0),
-                p,
-            );
-            y += self.effect_slider(
-                cr,
-                r.x,
-                y,
-                r.w,
-                "Physics damping",
-                Hit::DriftDamping,
-                self.driftwm_effects.physics.damping as f64,
-                0.0,
-                20.0,
-                |v| format!("{v:.1}"),
-                p,
-            );
-            y += self.effect_slider(
-                cr,
-                r.x,
-                y,
-                r.w,
-                "Window gap",
-                Hit::DriftGap,
-                self.driftwm_effects.physics.gap as f64,
-                0.0,
-                64.0,
-                |v| format!("{v:.0} px"),
-                p,
-            );
-        }
-        y += 8.0;
-
-        text_v(
-            cr,
-            r.x,
-            y,
-            22.0,
             "SDR color",
             &font(13.0, "Bold"),
             alpha(p.fg, 0.8),
@@ -360,18 +268,9 @@ impl NcView {
             return;
         }
         match hit {
-            Hit::DriftShader(i) => {
-                self.driftwm_effects.shader.mode = ["none", "wobbly", "bubble", "crisp_sdr"]
-                    .get(i)
-                    .unwrap_or(&"none")
-                    .to_string();
-            }
             Hit::DriftColorSpace(i) => {
                 self.driftwm_effects.color.color_space =
                     if i == 1 { "dci_p3" } else { "srgb" }.into();
-            }
-            Hit::DriftPhysics => {
-                self.driftwm_effects.physics.enabled = !self.driftwm_effects.physics.enabled;
             }
             Hit::DriftDither => {
                 self.driftwm_effects.color.dither = !self.driftwm_effects.color.dither;
@@ -391,12 +290,6 @@ impl NcView {
         let position = widgets::slider_value(rect, x);
         let value = |min: f64, max: f64| min + position * (max - min);
         match hit {
-            Hit::DriftIntensity => self.driftwm_effects.shader.intensity = value(0.0, 1.0) as f32,
-            Hit::DriftRestitution => {
-                self.driftwm_effects.physics.restitution = value(0.0, 1.0) as f32
-            }
-            Hit::DriftDamping => self.driftwm_effects.physics.damping = value(0.0, 20.0) as f32,
-            Hit::DriftGap => self.driftwm_effects.physics.gap = value(0.0, 64.0) as f32,
             Hit::DriftSaturation => self.driftwm_effects.color.saturation = value(0.0, 2.0) as f32,
             Hit::DriftContrast => self.driftwm_effects.color.contrast = value(0.0, 2.0) as f32,
             Hit::DriftGamma => self.driftwm_effects.color.gamma = value(0.1, 5.0) as f32,

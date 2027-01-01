@@ -232,10 +232,6 @@ pub fn background(cr: *mut Cairo, kind: Kind, cfg: &BarConfig, look: &Look, w: f
         Kind::Classic | Kind::Serpantinum => {}
         Kind::Lobster => {
             fill_rounded_rect(cr, 0.0, 0.0, w, h, radius, with_alpha(look.card, opacity * 0.75));
-            // Sheen on the outer half, hairline all round.
-            rounded_rect_path(cr, 0.0, 0.0, w, h, radius);
-            let sheen = if vertical { linear(0.0, 0.0, w, 0.0, &[(0.0, (1.0, 1.0, 1.0, 0.0)), (0.5, (1.0, 1.0, 1.0, 0.0)), (1.0, (1.0, 1.0, 1.0, 0.10))]) } else { linear(0.0, 0.0, 0.0, h, &[(0.0, (1.0, 1.0, 1.0, 0.10)), (0.5, (1.0, 1.0, 1.0, 0.0))]) };
-            fill_with(cr, sheen);
             stroke_rounded_rect(cr, 0.5, 0.5, w - 1.0, h - 1.0, radius, (1.0, 1.0, 1.0, 0.16), 1.0);
         }
         Kind::Terminal => fill_rounded_rect(cr, 0.0, 0.0, w, h, radius, with_alpha(TERM_BG, opacity.max(0.6))),

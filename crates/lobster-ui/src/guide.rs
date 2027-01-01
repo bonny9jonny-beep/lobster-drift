@@ -53,8 +53,8 @@ const PAGES: &[Page] = &[
     Page {
         art: Art::Look,
         title: "Look and feel",
-        text: "Colours come from your wallpaper. Cards and desktop widgets can blur what is behind them, cards cast shadows, and everything moves with springy animations.",
-        rows: &[(0, "Matugen Colour Mode"), (0, "Window Background Blur"), (0, "Blur Widgets"), (0, "Window Shadows"), (0, "Animations"), (0, "Dim Background")],
+        text: "Colours come from your wallpaper. Cards and desktop widgets can blur what is behind them, with calm fades and slides.",
+        rows: &[(0, "Matugen Colour Mode"), (0, "Window Background Blur"), (0, "Blur Widgets"), (0, "Animations"), (0, "Dim Background")],
     },
     Page {
         art: Art::Menus,
@@ -317,16 +317,13 @@ fn draw_art(cr: *mut Cairo, art: Art, r: Rect, t: f64, cfg: &Config, style: &Sty
             }
         }
         Art::Look => {
-            // A card over the wallpaper: blur, shadow and a springy pop.
+            // A card over the wallpaper: blur and a calm fade.
             wall(cr, screen, sec, ter);
             let pop = 1.0 + 0.04 * (1.0 - ((t % 3.0) * 4.0).min(1.0)) * ((t % 3.0) * 18.0).sin() * if cfg.animations_enabled { 1.0 } else { 0.0 };
             let (w, h) = (screen.w * 0.55 * pop, screen.h * 0.6 * pop);
             let card = Rect { x: screen.x + (screen.w - w) / 2.0, y: screen.y + (screen.h - h) / 2.0, w, h };
             if cfg.dim_enabled {
                 cb::fill_rounded_rect(cr, screen.x, screen.y, screen.w, screen.h, 10.0, (0.0, 0.0, 0.0, 0.3));
-            }
-            if cfg.shadows_enabled {
-                cb::drop_shadow(cr, card.x, card.y, card.w, card.h, 14.0, 18.0, 6.0, 0.5);
             }
             let base = cb::hex_to_rgba(&theme.inverse_primary, 1.0);
             cb::fill_rounded_rect(cr, card.x, card.y, card.w, card.h, 14.0, with_a(base, if cfg.blur_enabled { 0.55 } else { 0.95 }));

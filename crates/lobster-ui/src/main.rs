@@ -50,7 +50,6 @@ mod settings_look;
 mod settings_previews;
 mod settings_rows;
 mod settings_calendars;
-mod shadow;
 mod spotlight;
 mod toasts;
 mod trim;
@@ -107,7 +106,7 @@ use lobster_common::emoji::{load_emojis, EmojiItem};
 use lobster_common::{Config, Theme};
 use wayland_client::protocol::{
     wl_buffer, wl_callback, wl_compositor, wl_keyboard, wl_output, wl_pointer, wl_region, wl_registry, wl_seat, wl_shm,
-    wl_shm_pool, wl_subcompositor, wl_subsurface, wl_surface,
+    wl_shm_pool, wl_surface,
 };
 use wayland_client::{Connection, Dispatch, EventQueue, QueueHandle, WEnum};
 use wayland_protocols_wlr::layer_shell::v1::client::{
@@ -197,10 +196,6 @@ struct UiState {
     /// surface fades the compositor's blur behind it too; fading only the pixels left the blur
     /// rectangle behind until the surface was destroyed.
     alpha_surface: Option<WpAlphaModifierSurfaceV1>,
-    /// Drop shadow under the card (subsurface of the scrim, see shadow.rs).
-    shadow: Option<shadow::Shadow>,
-    /// Card pose to apply to the shadow after this frame.
-    shadow_pending: Option<Pose>,
     alpha_multiplier: u32,
     /// The card's layer surface is scaled about its centre during the scale transitions, its
     /// buffer stretched by this viewport.
@@ -349,10 +344,6 @@ impl Dispatch<WpSinglePixelBufferManagerV1, ()> for UiState {
 }
 impl Dispatch<WpAlphaModifierSurfaceV1, ()> for UiState {
     fn event(_: &mut Self, _: &WpAlphaModifierSurfaceV1, _: <WpAlphaModifierSurfaceV1 as wayland_client::Proxy>::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
-}
-
-impl Dispatch<wl_subsurface::WlSubsurface, ()> for UiState {
-    fn event(_: &mut Self, _: &wl_subsurface::WlSubsurface, _: <wl_subsurface::WlSubsurface as wayland_client::Proxy>::Event, _: &(), _: &Connection, _: &QueueHandle<Self>) {}
 }
 
 impl Dispatch<WpViewporter, ()> for UiState {
@@ -1169,42 +1160,6 @@ impl UiState {
         false
     }
 
-    /// Move, scale and fade the drop shadow with the card's `pose`. True when the scrim must
-    /// commit to apply it.
-    fn update_shadow(&mut self, pose: &Pose, qh: &QueueHandle<Self>) -> bool {
-        let Some(shm) = self.shm.clone() else { return false };
-        let s = self.style.scale;
-        // The card at rest, in screen px. The NC surface (and so design_card) is wider than the
-        // card while it slides; the shadow must follow the card itself, as drawn in draw_frame.
-        let rest = match self.mode {
-            UiMode::NotificationCenter => {
-                let c = nc::card_rect(&self.config.notification_center_position, self.width as f64 / s, self.height as f64 / s);
-                ((c.x * s).round() as i32, (c.y * s).round() as i32, (c.w * s).round() as i32, (c.h * s).round() as i32)
-            }
-            _ => self.desired_card_rect(),
-        };
-        let (x, y, w, h) = (rest.0 as f64, rest.1 as f64, rest.2 as f64, rest.3 as f64);
-        // Where the card is drawn now: the surface itself scales about its centre (collapse),
-        // or the pixels inside the surface move and scale about its centre.
-        let visible = if self.collapse() {
-            let g = self.geometry_for(pose);
-            (g.0 as f64, g.1 as f64, g.2 as f64, g.3 as f64)
-        } else {
-            let (sx, sy, sw, sh) = self.surf_rect;
-            let (cx, cy) = (sx as f64 + sw as f64 / 2.0, sy as f64 + sh as f64 / 2.0);
-            let k = pose.scale;
-            (cx + (x + pose.tx * s - cx) * k, cy + (y + pose.ty * s - cy) * k, w * k, h * k)
-        };
-        let floating = (matches!(self.mode, UiMode::Launcher) && launcher_themes::floating(&self.config.launcher_theme))
-            || (matches!(self.mode, UiMode::Power) && power::floating(&self.config.power_theme));
-        let enabled = self.style.shadows && !self.settings_hidden() && !floating;
-        let (radius, alpha) = (self.style.radius, pose.alpha);
-        match self.shadow.as_mut() {
-            Some(sh) => sh.update(&shm, qh, rest, radius, s, visible, alpha, enabled),
-            None => false,
-        }
-    }
-
     /// Screen-space rectangle the card surface should occupy right now. Mirrors the card
     /// geometry in `draw_frame`; the surface is exactly the card so compositor blur (which on
     /// MangoWM always covers the whole layer surface) stays behind the card only.
@@ -1338,8 +1293,6 @@ impl UiState {
         if pose.done && !self.closing {
             self.transition = None;
         }
-        // The shadow follows the card; applied after drawing with the scrim (its parent).
-        self.shadow_pending = Some(*pose);
         // Fade the scrim with the card; applied after drawing (see draw_frame).
         self.scrim_pending = Some(if self.settings_hidden() { 0.0 } else { pose.shown.clamp(0.0, 1.0) });
         if self.closing && pose.done {
@@ -1377,17 +1330,8 @@ impl UiState {
     fn draw_frame(&mut self, qh: &QueueHandle<Self>) {
         let perf_t0 = std::time::Instant::now();
         self.draw_frame_inner(qh);
-        // The shadow is a synchronized subsurface of the scrim: its new state shows with the
-        // scrim's next commit.
-        let shadow_moved = self.shadow_pending.take().is_some_and(|pose| self.update_shadow(&pose, qh));
-        let scrim_committed = match self.scrim_pending.take() {
-            Some(level) => self.set_scrim_level(level, qh),
-            None => false,
-        };
-        if shadow_moved && !scrim_committed {
-            if let Some(s) = &self.scrim_surface {
-                s.commit();
-            }
+        if let Some(level) = self.scrim_pending.take() {
+            self.set_scrim_level(level, qh);
         }
         if std::env::var_os("LOBSTER_PERF").is_some() {
             let content = PERF_CONTENT_MS.with(|c| c.replace(0.0));
@@ -1717,7 +1661,6 @@ pub struct Globals {
     viewporter: Option<WpViewporter>,
     idle_inhibit: Option<ZwpIdleInhibitManagerV1>,
     alpha_modifier: Option<WpAlphaModifierV1>,
-    subcompositor: Option<wl_subcompositor::WlSubcompositor>,
 }
 
 impl Dispatch<wl_registry::WlRegistry, ()> for Globals {
@@ -1733,7 +1676,6 @@ impl Dispatch<wl_registry::WlRegistry, ()> for Globals {
                 "wp_viewporter" => g.viewporter = Some(reg.bind(name, 1, qh, ())),
                 "zwp_idle_inhibit_manager_v1" => g.idle_inhibit = Some(reg.bind(name, 1, qh, ())),
                 "wp_alpha_modifier_v1" => g.alpha_modifier = Some(reg.bind(name, 1, qh, ())),
-                "wl_subcompositor" => g.subcompositor = Some(reg.bind(name, 1, qh, ())),
                 _ => {}
             }
         }
@@ -1747,7 +1689,7 @@ macro_rules! globals_ignore {
         }
     )*};
 }
-globals_ignore!(wl_compositor::WlCompositor, wl_shm::WlShm, ZwlrLayerShellV1, wl_seat::WlSeat, WpCursorShapeManagerV1, WpSinglePixelBufferManagerV1, WpViewporter, ZwpIdleInhibitManagerV1, WpAlphaModifierV1, wl_subcompositor::WlSubcompositor);
+globals_ignore!(wl_compositor::WlCompositor, wl_shm::WlShm, ZwlrLayerShellV1, wl_seat::WlSeat, WpCursorShapeManagerV1, WpSinglePixelBufferManagerV1, WpViewporter, ZwpIdleInhibitManagerV1, WpAlphaModifierV1);
 
 /// Data that is expensive to load, kept between overlay openings.
 #[derive(Default)]
@@ -2062,8 +2004,6 @@ impl Overlay {
             buffer_pool: Vec::new(),
             single_pixel_mgr: g.single_pixel_mgr.clone(),
             viewporter: g.viewporter.clone(),
-            shadow: None,
-            shadow_pending: None,
             scrim_surface: None,
             backdrop: None,
             scrim_layer: None,
@@ -2177,12 +2117,6 @@ impl Overlay {
             state.scrim_layer = Some(scrim_layer);
             while !state.scrim_configured && !state.exit_requested {
                 event_queue.blocking_dispatch(&mut state).map_err(|e| e.to_string())?;
-            }
-            // Drop shadow between the dim and the card (not for the full-width wallpaper strip).
-            if !matches!(state.mode, UiMode::Wallpaper) {
-                if let Some(scrim) = &state.scrim_surface {
-                    state.shadow = shadow::Shadow::new(&comp, g.subcompositor.as_ref(), g.viewporter.as_ref(), g.alpha_modifier.as_ref(), scrim, &qh);
-                }
             }
         }
 
@@ -2406,9 +2340,6 @@ impl Overlay {
         if let Some(sf) = s.surface.take() {
             sf.destroy();
         }
-        if let Some(sh) = s.shadow.take() {
-            sh.destroy();
-        }
         if let Some(v) = s.scrim_viewport.take() {
             v.destroy();
         }
@@ -2517,7 +2448,6 @@ fn run(initial: Option<UiMode>, toast: Option<lobster_common::NotifOverlayMessag
         viewporter: None,
         idle_inhibit: None,
         alpha_modifier: None,
-        subcompositor: None,
     };
     let _registry = conn.display().get_registry(&gq.handle(), ());
     if gq.roundtrip(&mut globals).is_err() {

@@ -2134,7 +2134,6 @@ impl SettingsView {
             let below = ir.y + ir.h + 8.0;
             let y = if below + h <= list.y + list.h || ir.y - 8.0 - h < list.y { below } else { ir.y - 8.0 - h };
             let bg = (p.card.0, p.card.1, p.card.2, 0.98);
-            drop_shadow(cr, x, y, w, h, 12.0, 14.0, 4.0, 0.45);
             fill_rounded_rect(cr, x, y, w, h, 12.0, bg);
             stroke_rounded_rect(cr, x + 0.5, y + 0.5, w - 1.0, h - 1.0, 12.0, p.outline, 1.0);
             wrapped(cr, text, &st, w - 28.0, Some((x + 14.0, y + 12.0)));

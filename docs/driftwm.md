@@ -72,20 +72,16 @@ driftwm msg action reload-config
 
 ## Визуальные эффекты
 
-**Shell Effects** работают на любом Wayland-комpositor и не зависят от effects IPC driftwm: spring
-overshoot и damping для popups, уведомлений и launcher entries, alpha glass с solid fallback,
-anti-aliased rounded corners и статичный surface dither. Их настройки находятся в Settings → Look →
-Shell Effects и сохраняются в `~/.config/lobster/config.json`.
+**Shell Effects** работают на любом Wayland-комpositor и не зависят от effects IPC driftwm: плавные
+fade/slide, anti-aliased rounded corners и статичный surface dither. Тени, glass/sheen и пружинный
+отскок удалены. Их настройки находятся в Settings → Look → Shell Effects и сохраняются в
+`~/.config/lobster/config.json`.
 
-**Window Effects** — отдельная optional adapter-секция для shader (`none`, `wobbly`, `bubble`,
-`crisp_sdr`), window physics и SDR color. `CompositorBackend` проверяет capabilities один раз при
-старте daemon и при открытии Settings/Control Centre; capability polling не используется. Если stock
-DriftWM не поддерживает effects IPC, только window-level controls скрываются и показывается короткая
-note — shell effects продолжают работать, а сбой не критичен. Команды `set_color`, `set_physics` и
-`set_shader` отправляются только при соответствующем capability flag.
-
-Плитка **DriftWM** в Control Centre использует тот же adapter. DCI-P3 доступен только когда
-compositor сообщает color control и требует соответствующе управляемой P3-панели.
+**Window Effects** оставляет только SDR color. Shader `wobbly`/`bubble` и window physics/bounce
+удалены; при применении конфигурации compositor получает `none` и выключенную physics. SDR color
+использует command `set_color` только при соответствующем capability flag. Плитка **DriftWM** в
+Control Centre использует тот же adapter. DCI-P3 доступен только когда compositor сообщает color
+control и требует соответствующе управляемой P3-панели.
 
 ## Arranging windows
 

@@ -40,7 +40,7 @@ const END_PAD: f64 = 8.0;
 /// Longest media title on a horizontal bar.
 const TITLE_MAX: f64 = 220.0;
 /// The active workspace's marker gliding between workspaces.
-const SPRING_GLIDE: (f64, f64) = (0.32, 0.82);
+const SPRING_GLIDE: (f64, f64) = (0.32, 1.0);
 
 /// The bar's styles as (label, value), in Settings' order.
 pub const STYLES: [(&str, &str); 6] = [("Classic", "classic"), ("Lobster Drift", "lobster"), ("Serpantinum", "serpantinum"), ("Halftone", "halftone"), ("Terminal", "terminal"), ("Constellation", "constellation")];
